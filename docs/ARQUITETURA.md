@@ -12,7 +12,7 @@ Telas e fluxos já disponíveis:
 
 | Área | O que existe |
 |---|---|
-| Autenticação | Login e Cadastro (com papel Cliente ou Vendedor e campos de produtor rural), edição de dados, troca de senha. |
+| Autenticação | Login e Cadastro (com papel Cliente ou Vendedor e campos de produtor rural), recuperação e redefinição de senha por e-mail, edição de dados, troca de senha. |
 | Vitrine pública | Home com banner rotativo, busca, filtro por categoria e paginação. Acessível sem login. |
 | Detalhe do produto (PDP) | Página pública `/produtos/:id`, aberta ao clicar no card do produto. Mostra galeria, nome, preço, estoque, descrição, média e quantidade de avaliações, card do produtor, simulador de frete e barra de ações (quantidade e adicionar ao carrinho). |
 | Carrinho | Itens, resumo de valores e seletor de entrega (**Entrega** com frete ou **Retirada**), sincronizados com a API. |
@@ -85,7 +85,7 @@ src/
 ├── index.css           # Tailwind e tokens de tema
 ├── components/
 │   ├── account/        # Dados cadastrais, senha, frete do vendedor e histórico de compras
-│   ├── auth/           # LoginForm, RegisterForm, ProtectedRoute e RoleRoute
+│   ├── auth/           # LoginForm, RegisterForm, ForgotPasswordForm, ResetPasswordForm, ProtectedRoute e RoleRoute
 │   ├── cart/           # CartItemList, CartItemRow, CartSummary, DeliverySelector, CartBadge
 │   ├── catalog/        # ProductGrid, ProductCard, CategorySelector, SearchBar, HeroBannerCarousel
 │   ├── checkout/       # CheckoutSummaryCard, DeliveryAddressCard, PaymentMethodSelector, OrderItemsList
@@ -96,7 +96,7 @@ src/
 │   └── ui/             # Primitivos (Button, Card, Dialog, ConfirmDialog, Input, Select, Switch, Badge, Skeleton...)
 ├── hooks/              # useVisualViewport (monitoramento de viewport visual e teclado virtual no mobile)
 ├── lib/                # api.ts (Axios), api-error.ts, route-error.ts, formatters.ts, masks.ts, sale-status.ts, sale-adjustment.ts e utils.ts
-├── pages/              # Home, ProductDetailPage, Login, Register, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage, SellerOrderDetailPage, NotFoundPage
+├── pages/              # Home, ProductDetailPage, Login, Register, ForgotPasswordPage, ResetPasswordPage, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage, SellerOrderDetailPage, NotFoundPage
 ├── router/             # routes.tsx (árvore de rotas) e loaders.ts (dados da Home, do produto, do carrinho e do pedido do vendedor)
 ├── schemas/            # Schemas Zod: adjustment, auth, chat, person, product, review
 ├── services/           # Uma função por chamada à API, tipada
@@ -117,6 +117,8 @@ Definido em `src/router/routes.tsx`, todas sob `RootLayout`:
 | `/` | Home (loader `homeLoader`) | Público |
 | `/login` | Login | Público (logado é redirecionado para `/`) |
 | `/cadastro` | Cadastro | Público (logado é redirecionado para `/`) |
+| `/esqueci-senha` | Solicitação de recuperação de senha (`ForgotPasswordPage`) | Público (logado é redirecionado para `/`) |
+| `/redefinir-senha` | Redefinição de senha com token (`ResetPasswordPage`) | Público (funciona logado ou deslogado) |
 | `/produtos/:id` | Detalhe do produto (loader `productDetailLoader`) | Público |
 | `/minha-conta` | Minha Conta | Logado |
 | `/carrinho` | Carrinho (loader `cartLoader`) | Logado |
