@@ -1,5 +1,22 @@
 import type { CartItem, DeliveryType } from "./models";
 
+export type ShippingStatus =
+	| "OK"
+	| "OUT_OF_RANGE"
+	| "UNAVAILABLE"
+	| "NO_ADDRESS"
+	| (string & {});
+
+export interface ShippingSellerDetail {
+	seller_id: string;
+	seller_name?: string;
+	farm_name?: string;
+	shipping_fee: number;
+	distance_km?: number;
+	status?: ShippingStatus;
+	message?: string;
+}
+
 export interface CartResponse {
 	id: string;
 	user_id: string;
@@ -8,6 +25,9 @@ export interface CartResponse {
 	items: CartItemWithProduct[];
 	subtotal: number;
 	shipping: number;
+	shipping_details?: ShippingSellerDetail[];
+	shipping_status?: ShippingStatus | null;
+	shipping_message?: string | null;
 	total: number;
 	total_items: number;
 	created_at?: string;

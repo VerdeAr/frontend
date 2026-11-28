@@ -12,6 +12,7 @@ export interface CheckoutSummaryCardProps {
 	total: number;
 	deliveryType: DeliveryType | null;
 	isSubmitting: boolean;
+	disabled?: boolean;
 	onSubmitOrder: () => void;
 	errorMessage: string | null;
 }
@@ -23,6 +24,7 @@ export function CheckoutSummaryCard({
 	total,
 	deliveryType,
 	isSubmitting,
+	disabled = false,
 	onSubmitOrder,
 	errorMessage,
 }: CheckoutSummaryCardProps) {
@@ -107,7 +109,7 @@ export function CheckoutSummaryCard({
 			<button
 				type="button"
 				onClick={onSubmitOrder}
-				disabled={isSubmitting}
+				disabled={isSubmitting || disabled}
 				className={cn(
 					buttonVariants({ variant: "default" }),
 					"w-full h-12 text-sm font-semibold rounded-2xl shadow-xs transition-transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed",
