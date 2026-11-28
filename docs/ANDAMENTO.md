@@ -65,7 +65,7 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 
 | Tarefa | Status | Frontend | Backend | QA |
 |---|---|---|---|---|
-| VER-58 — Mensagens e chat com WebSocket (Socket.io) | Fazendo | VER-60 Feito (no `main`) | VER-59 Feito | VER-61 **Fazendo** |
+| VER-58 — Mensagens e chat com WebSocket (Socket.io) | Fazendo | VER-60 Feito (no `main`); VER-113 **Revisão** (correção CT-20: campo de mensagem no teclado horizontal) | VER-59 Feito | VER-61 **Fazendo** |
 | VER-62 — Endereços com CEP e autopreenchimento | Fazendo | VER-64 **Revisão** (branch `feat/VER-64-enderecos-com-cep`, ajustada para os schemas da VER-63) | VER-63 A fazer | VER-65 A fazer |
 | VER-74 — Blindagem de autenticação com cookies HTTP-Only | Fazendo | VER-76 Feito (no `main`) | VER-75 Feito | VER-77 **Fazendo** |
 | VER-78 — Avaliação pós-venda | Fazendo | VER-80 Feito | VER-79 Feito | VER-81 A fazer |
@@ -74,6 +74,7 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 | VER-51 — Data loaders do React Router | A fazer (a tarefa; frontend 100% entregue no VER-53) | VER-53 Feito | VER-52 A fazer | VER-54 A fazer |
 | VER-94 — Painel do vendedor e workflow de pedidos | Fazendo | VER-96 **Revisão** (branch `feat/VER-96-detalhe-pedido-ajuste-consentimento`, ainda sem merge) | VER-95 Feito | VER-97 A fazer |
 | VER-55 — `errorElement` geral e 404 | A fazer (a tarefa; o frontend já foi entregue) | VER-56 **Revisão** (branch `feat/VER-56-error-boundary-pagina-404`, ainda sem merge) | — | VER-57 A fazer |
+| VER-86 — Imagens na Cloudflare R2 | Fazendo | VER-88 **Revisão** (branch `feat/VER-88-upload-imagens-r2`, upload direto com presigned URL e `ImageUploadDropzone`) | VER-87 A fazer | VER-89 A fazer |
 
 ---
 
@@ -84,13 +85,15 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 | VER-48 — Subcomponentização e reutilizações | VER-49: subcomponentização e reutilizações profundas. |
 | VER-70 — Perfil público do produtor | VER-72: `ProducerProfilePage`, vitrine do produtor e rota pública `/vendedores/:id`. |
 | VER-82 — E-mails transacionais com Resend | VER-84: avisos e feedbacks visuais dos e-mails disparados. |
-| VER-86 — Imagens na Cloudflare R2 | VER-88: `ImageUploadDropzone` e integração nos formulários. |
 
 ---
 
 ## 5. Pendências conhecidas
 
+- **VER-114 (bug, frontend, Pronto para revisão):** sistema não retornava ao produto selecionado após login (CT-01). Corrigido na branch `fix/VER-114-retorno-produto-pos-login`: `LoginForm.tsx` e `Login.tsx` passam a respeitar `location.state.from` (seja como string ou objeto `Location`) com navegação `{ replace: true }`, `Home.tsx` passa a enviar a rota do produto selecionado (`/produtos/${product.id}`) ao adicionar item sem autenticação, e `RegisterForm.tsx` e `Register.tsx` preservam o estado e suportam retorno à rota de origem no cadastro.
+- **VER-113 (bug, frontend, Revisão):** campo de mensagem do chat ficava oculto pelo teclado virtual na orientação horizontal do celular (CT-20). Corrigido na branch `fix/VER-113-campo-mensagem-teclado-horizontal` com hook `useVisualViewport`, variante Tailwind `@custom-variant short-landscape`, chat fullscreen em telas baixas e botões com área de toque mínima de 44 px (RNF-10), sem regressões em desktop ou telas verticais.
 - **VER-108 (bug, backend, A fazer):** os endpoints de chat expõem o hash da senha, o CPF, o e-mail e o telefone do outro participante da conversa. Precisa ser corrigido antes de o chat ser considerado concluído (VER-58).
+- **VER-112 (bug, Revisão, branch `fix/VER-112-mensagens-apos-reconexao`, ainda sem merge):** mensagens recebidas durante uma queda de conexão só apareciam ao sair e entrar de novo na conversa (CT-16). O servidor não reenvia o `new_message` perdido; na reconexão, o `chat.store` agora entra de novo nas salas e então busca as 50 mensagens mais recentes das conversas já carregadas, mescladas por `id` (também atualiza o ✓✓), e marca a conversa aberta como lida. Uma queda com mais de 50 mensagens recebidas recupera só as 50 mais recentes até a conversa ser reaberta. Depois do merge, retirar este item.
 - A busca mobile do Header aponta para `/produtos/busca`, que não existe e hoje mostra a página 404 (VER-56). Nenhuma tarefa cobre a busca.
 - O `POST /vendas/checkout` devolve a entidade crua da venda, diferente do `GET /vendas/:id`. A tela de pedido confirmado contorna isso buscando o pedido pelo ID. A correção é do backend e ainda não tem tarefa.
 
@@ -102,13 +105,13 @@ Quando as tarefas abaixo forem entregues, revise estas partes de `ARQUITETURA.md
 
 | Tarefa | O que muda na documentação |
 |---|---|
-| VER-58 | A VER-60 já está no `main`, mas `ARQUITETURA.md` e `REQUISITOS.md` ainda tratam o chat como em desenvolvimento. Documentar as rotas `/chat`, os stores e o cliente Socket.io, remover o item das rotas órfãs e atualizar o RF-70 a RF-73 depois da QA (VER-61). |
+| VER-58 | A VER-60 já está no `main`, mas `ARQUITETURA.md` e `REQUISITOS.md` ainda tratam o chat como em desenvolvimento. Documentar as rotas `/chat`, os stores, o cliente Socket.io e a sincronização de mensagens na reconexão (VER-112), remover o item das rotas órfãs e atualizar o RF-70 a RF-73 depois da QA (VER-61). |
 | VER-74 | A VER-76 já está no `main`. Depois da QA (VER-77), confirmar a descrição do `auth.store`, do `api.ts` e da restauração de sessão, e atualizar o RNF-03. |
 | VER-78 | Novos componentes de avaliação e exibição de reputação. Remover o item "sem tela". |
 | VER-55 | A VER-56 já documentou a rota `*`, a `NotFoundPage` e o `RootErrorBoundary` revisado em `ARQUITETURA.md` e marcou o RF-80 como implementado. Depois da QA (VER-57), retirar o "QA pendente" do RF-80. |
 | VER-62 | Formulários de endereço com CEP e consulta ao ViaCEP (VER-64 em revisão). |
 | VER-70 | Nova rota pública de perfil do produtor. |
-| VER-86 | Upload de imagens (`ImageUploadDropzone`) nos formulários de produto. |
+| VER-86 | Upload de imagens direto no Cloudflare R2 via Presigned URLs (`ImageUploadDropzone` e `upload.service.ts` em `ProductFormDialog`). Entregue no frontend pela VER-88. |
 | VER-90 | Mapa com Leaflet, nova dependência e nova regra de exibição do frete. |
 | VER-94 | A VER-96 já documentou a página de detalhe, o workflow e o ajuste em `ARQUITETURA.md` e o RF-52 a RF-56 em `REQUISITOS.md`. Depois da QA (VER-97), confirmar os estados; quando a VER-92 entrar, trocar o endereço pelo mapa no detalhe e fechar o RF-54. |
 | VER-48 | Nova organização de componentes. Atualizar a estrutura de pastas. |
