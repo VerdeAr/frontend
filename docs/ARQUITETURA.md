@@ -91,14 +91,15 @@ src/
 │   ├── catalog/        # ProductGrid, ProductCard, CategorySelector, SearchBar, HeroBannerCarousel
 │   ├── checkout/       # CheckoutSummaryCard, DeliveryAddressCard, PaymentMethodSelector, OrderItemsList
 │   ├── common/         # Componentes compartilhados (DeliveryRouteMap)
-│   ├── layout/         # RootLayout, Header e Footer
+│   ├── layout/         # RootLayout, Header, Footer e RootErrorBoundary
+│   ├── orders/         # SaleStatusBadge, OrderDetailHeader, OrderStatusTimeline, OrderQuickActions, OrderCustomerCard, SellerOrderItemsList, OrderAdjustmentDialog
 │   ├── pdp/            # ProductGallery, ProductHeaderInfo, ProductSellerCard, ProductShippingSimulator, ProductActionsBar
 │   ├── seller/         # Catálogo, formulário de produto e gestão de pedidos do produtor
-│   └── ui/             # Primitivos (Button, Card, Dialog, Input, Select, Switch, Badge, Skeleton...)
-├── lib/                # api.ts (Axios), formatters.ts, masks.ts e utils.ts
-├── pages/              # Home, ProductDetailPage, Login, Register, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage
-├── router/             # routes.tsx (árvore de rotas) e loaders.ts (dados da Home, do produto e do carrinho)
-├── schemas/            # Schemas Zod: auth, person, product
+│   └── ui/             # Primitivos (Button, Card, Dialog, ConfirmDialog, Input, Select, Switch, Badge, Skeleton...)
+├── lib/                # api.ts (Axios), api-error.ts, route-error.ts, formatters.ts, masks.ts, sale-status.ts, sale-adjustment.ts e utils.ts
+├── pages/              # Home, ProductDetailPage, Login, Register, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage, SellerOrderDetailPage, NotFoundPage
+├── router/             # routes.tsx (árvore de rotas) e loaders.ts (dados da Home, do produto, do carrinho e do pedido do vendedor)
+├── schemas/            # Schemas Zod: adjustment, auth, chat, person, product, review
 ├── services/           # Uma função por chamada à API, tipada
 ├── stores/             # auth.store.ts e cart.store.ts
 └── types/              # auth, cart, catalog, sale e models
@@ -122,11 +123,15 @@ Definido em `src/router/routes.tsx`, todas sob `RootLayout`:
 | `/carrinho` | Carrinho (loader `cartLoader`) | Logado |
 | `/checkout` | Checkout (loader `checkoutLoader`) | Logado |
 | `/pedido-confirmado/:id` | Confirmação do pedido (loader `orderSuccessLoader`) | Logado |
+| `/vendedor/pedidos/:id` | Detalhe do pedido do vendedor (loader `sellerOrderDetailLoader`) | Somente Vendedor (`RoleRoute`) |
+| `*` | Página 404 (`NotFoundPage`), último filho de `/` | Público |
 
-- **`RootErrorBoundary`** atua como `errorElement` na rota raiz, exibindo tela amigável em português com botão de retorno à vitrine para qualquer falha de carregamento ou rota.
+- **`RootErrorBoundary`** atua como `errorElement` na rota raiz e captura falhas de loader e de componente, em tela cheia (o próprio layout pode ter falhado). O texto vem de `lib/route-error.ts` (`getRouteErrorContent`), que classifica respostas do roteador e erros do Axios em 404, 401 (botão "Entrar"), 403, 5xx e erro genérico. O texto técnico do erro nunca aparece na tela, só no `console.error`, e "Recarregar Página" só aparece em falha de servidor ou erro desconhecido.
+- **Página 404:** a rota `*` mostra a `NotFoundPage` dentro do `RootLayout`, com Header e Footer, o endereço acessado, "Voltar para a vitrine" e, quando há histórico, "Voltar à página anterior".
 - **`ProtectedRoute`** envolve as rotas privadas e redireciona o visitante para `/login`, guardando a origem em `state.from`.
-- **Proteção de sessão nos loaders:** `cartLoader`, `checkoutLoader` e `orderSuccessLoader` checam a sessão antes de consultar a API, evitando requisições desnecessárias que retornariam 401 enquanto o `ProtectedRoute` atua.
-- **`RoleRoute`** existe para restringir por papel, mas **não é usada** no roteador hoje. A separação de vendedor acontece dentro de Minha Conta (abaixo) e, de forma definitiva, no backend.
+- **Proteção de sessão nos loaders:** `cartLoader`, `checkoutLoader`, `orderSuccessLoader` e `sellerOrderDetailLoader` checam a sessão antes de consultar a API, evitando requisições desnecessárias que retornariam 401 enquanto o `ProtectedRoute` atua. O `sellerOrderDetailLoader` também confere o papel de vendedor, porque o loader roda antes do `RoleRoute`.
+- **`RoleRoute`** restringe por papel. Hoje envolve só `/vendedor/pedidos/:id` (`allowedRoles={["VENDEDOR"]}`): visitante vai para `/login` e cliente logado volta para `/`. As demais funções de vendedor continuam em abas de Minha Conta (abaixo), e a validação definitiva é do backend.
+- **Erros do detalhe do pedido:** o `sellerOrderDetailLoader` devolve `errorStatus` (403 para pedido sem produtos do vendedor, 404 para pedido inexistente ou ID que não é UUID), e a página mostra uma mensagem amigável com "Voltar aos pedidos"; "Tentar novamente" (`useRevalidator`) só aparece em falha de rede ou servidor.
 - **Minha Conta** usa abas controladas pelo parâmetro `?aba=`. O valor é normalizado e aceita sinônimos em português e inglês: `profile`, `purchases`/`compras`, `security`/`seguranca`, e as exclusivas de vendedor `orders`/`pedidos`, `products`/`produtos` e `shipping`/`frete`. As abas de vendedor só aparecem quando `user.role === "VENDEDOR"`.
 - **Home pública:** adicionar um produto ao carrinho sem login leva ao `/login` com a origem salva.
 
@@ -166,7 +171,7 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - Subtotal, frete e total vêm calculados pela API; o frontend só exibe.
 
 ### Camada de serviços
-`src/services/` concentra as chamadas HTTP, uma função por endpoint: `auth`, `cart`, `catalog`, `neighborhood`, `sale` e `seller-products`. Páginas e componentes não chamam o Axios diretamente.
+`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `neighborhood`, `sale` e `seller-products`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas (como a consulta ao ViaCEP em `cep.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação.
 
 ### Cliente HTTP (`lib/api.ts`)
 - `baseURL` vem de `VITE_API_BASEURL`; se vazia, usa `http://localhost:3000`. Timeout de 15 s.
@@ -180,7 +185,8 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 ## 7. Formulários e validação
 
 - Formulários usam React Hook Form com schemas Zod de `src/schemas/` (`auth`, `person`, `product`).
-- CPF e CNPJ são validados com `cpf-cnpj-validator`; máscaras de entrada ficam em `lib/masks.ts` e formatadores de moeda e data em `lib/formatters.ts`.
+- CPF e CNPJ são validados com `cpf-cnpj-validator`; máscaras de entrada (incluindo CEP `00000-000` via `maskCep`) ficam em `lib/masks.ts` e formatadores de moeda e data em `lib/formatters.ts`.
+- **Endereçamento estruturado com ViaCEP (VER-64):** O componente `ZipCodeInput` formata o CEP e dispara busca automática ao atingir 8 dígitos. Nos formulários de cadastro (`RegisterForm`) e edição de perfil (`ProfileDataForm`), o retorno preenche imediatamente logradouro, bairro, cidade e UF, substituindo a restrição de bairros pré-cadastrados por endereçamento completo nacional. O card de entrega no checkout (`DeliveryAddressCard`) formata e apresenta os dados de forma legível e completa.
 - Regras equivalentes são reaplicadas no backend, que é a autoridade final. O frontend valida para dar resposta imediata ao usuário.
 - Erros da API chegam em `response.data.message`, exibido no formulário ou no resumo do checkout.
 
@@ -208,7 +214,24 @@ sequenceDiagram
 Antes de finalizar uma **Entrega**, o checkout exige endereço cadastrado no perfil do cliente. A forma de pagamento padrão sugerida é PIX.
 
 ### Gestão do vendedor
-Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define o frete fixo (`/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header.
+Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define o frete fixo (`/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header. O contador soma os pedidos Recebidos e Em preparação.
+
+### Workflow do pedido e ajuste com consentimento (VER-94)
+
+Cada card de pedido leva à página `/vendedor/pedidos/:id` (`GET /vendedor/pedidos/:id`), que mostra cabeçalho, linha do tempo (`status_history`), dados do cliente, itens do vendedor e ações rápidas.
+
+| Status | Rótulo | Próximas ações do vendedor |
+|---|---|---|
+| `ABERTA` | Recebido | Iniciar preparação, Concluir pedido, Propor ajuste, Cancelar |
+| `EM_PREPARACAO` | Em preparação | Saiu para entrega (Entrega) ou Confirmar retirada (Retirada), Propor ajuste, Cancelar |
+| `A_CAMINHO` | A caminho (só Entrega) | Confirmar entrega |
+| `AGUARDANDO_APROVACAO_CLIENTE` | Aguardando cliente | Só cancelar; o pedido para até o cliente responder |
+| `FINALIZADA` / `CANCELADA` | Concluído / Cancelado | Nenhuma (status finais) |
+
+- As regras de exibição ficam em `lib/sale-status.ts`, espelhando a máquina de estados do backend (`services/sale-status.ts`), que continua sendo a autoridade. O avanço usa `PATCH /vendas/:id/status`.
+- **Proposta de ajuste (`OrderAdjustmentDialog`):** o vendedor informa a nova quantidade ou peso de cada item (até 3 casas) e o motivo (até 500 caracteres). O modal mostra a prévia do novo total (`lib/sale-adjustment.ts`), envia só os itens alterados para `POST /vendedor/pedidos/:id/propor-ajuste` e não muda o preço unitário. Nada muda no pedido até o cliente aceitar.
+- **Resposta do cliente (`AdjustmentApprovalBanner`):** em Minhas Compras, a compra em `AGUARDANDO_APROVACAO_CLIENTE` mostra o motivo, os valores antigos e novos e os botões "Aceitar Ajuste" e "Cancelar Pedido" (`POST /vendas/:id/responder-ajuste`). Recusar cancela o pedido inteiro e pede confirmação. Uma trava síncrona impede que o duplo clique envie duas respostas, e um 409 da API (proposta já respondida) aparece como mensagem.
+- Os erros da API são lidos por `lib/api-error.ts` (`getApiErrorStatus` e `getApiErrorMessage`), que usam a mensagem do `ErrorResponse` do backend. Como não há biblioteca de toast, a confirmação das ações aparece na própria tela (`role="status"` ou `role="alert"`).
 
 ---
 
@@ -228,9 +251,10 @@ Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ati
 
 - **O E2E depende da `main` do backend.** O job E2E do CI baixa o repositório do backend e sobe a API real; uma mudança incompatível lá pode quebrar o E2E do frontend. A versão pode ser fixada com a variável `E2E_BACKEND_REF` (ver [CICD.md](CICD.md)).
 - **O `POST /vendas/checkout` devolve a entidade crua da venda** (pagamento como objeto, itens sem `product_name`), diferente do `GET /vendas/:id`. Por isso a tela de pedido confirmado busca o pedido pelo ID em vez de usar a resposta do checkout. Corrigir na origem é tarefa do backend.
-- **Rotas órfãs:** `/chat` e `/produtos/busca` são linkadas no Header e no Footer, mas não existem. O chat está em desenvolvimento (VER-58); a busca mobile ainda não tem tarefa associada. Também não há `errorElement` nem página 404 (previstos na VER-55).
+- **Rotas órfãs:** `/produtos/busca` é linkada na busca mobile do Header, mas não existe e hoje cai na página 404; ainda não há tarefa associada.
 - **Simulador de frete da PDP:** o valor exibido é uma estimativa e pode diferir do frete do carrinho, que soma a taxa de cada produtor.
-- **`RoleRoute` não utilizado** e **sem refresh token** (ver seções 5 e 6).
+- **Sem refresh token** (ver seção 6).
+- **Mapa da rota de entrega:** o detalhe do pedido do vendedor mostra só o endereço em texto; o mapa entra com a VER-92 (Leaflet), ainda fora do `main`.
 - **Sem pasta `hooks/`:** a lógica reutilizável hoje vive nos stores e nos componentes.
 
 ---

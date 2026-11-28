@@ -40,7 +40,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RF-06 | O usuário edita nome, telefone, endereço e bairro; o Vendedor também edita nome da fazenda e descrição. | B, F | Implementado | VER-38 |
 | RF-07 | O usuário troca a senha informando a senha atual e confirmando a nova. | B, F | Implementado | VER-38 |
 | RF-08 | O Vendedor define o valor do frete fixo (não negativo; inicia em R$ 0,00). | B, F | Implementado | VER-38 |
-| RF-09 | O endereço é estruturado (CEP, logradouro, número, complemento, bairro, cidade e UF), com autopreenchimento pelo ViaCEP no cadastro, no perfil e no checkout. | B, F | Planejado | VER-62 |
+| RF-09 | O endereço é estruturado (CEP, logradouro, número, complemento, bairro, cidade e UF), com autopreenchimento pelo ViaCEP no cadastro, no perfil e no checkout. | B, F | Parcial (F pronto, B planejado) | VER-62 |
 
 ### 2.2 Vitrine e catálogo
 
@@ -94,11 +94,11 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 |---|---|:-:|---|---|
 | RF-50 | O Vendedor lista os pedidos que contêm produtos seus, com filtro por status, e vê o subtotal da sua parte. | B, F | Implementado | VER-41 |
 | RF-51 | O Vendedor vê o contador de pedidos pendentes no cabeçalho. | B, F | Implementado | VER-41 |
-| RF-52 | Só o Vendedor altera o status: `ABERTA → FINALIZADA` ou `ABERTA → CANCELADA`. Estados finais não mudam. | B, F | Implementado | VER-41 |
-| RF-53 | Ao cancelar um pedido, o estoque dos itens é devolvido. | B | Implementado | VER-41 |
-| RF-54 | O Vendedor tem página de detalhe do pedido (`/vendedor/pedidos/:id`) com linha do tempo, dados do cliente e rota de entrega. | B, F | Planejado | VER-94 |
-| RF-55 | O workflow do pedido ganha as etapas Recebido, Em Preparação, A Caminho e Concluído. | B, F | Planejado | VER-94 |
-| RF-56 | O Vendedor propõe ajuste de itens ou pesagem, e o cliente aprova ou recusa por um banner no histórico; não há alteração unilateral. | B, F | Planejado | VER-94 |
+| RF-52 | Só o Vendedor altera o status, seguindo a máquina de estados do pedido (RF-55). `FINALIZADA` e `CANCELADA` são finais. | B, F | Implementado | VER-41, VER-95, VER-96 |
+| RF-53 | Ao cancelar um pedido, o estoque dos itens é devolvido uma única vez, mesmo com cancelamentos simultâneos. | B | Implementado | VER-41, VER-95 |
+| RF-54 | O Vendedor tem página de detalhe do pedido (`/vendedor/pedidos/:id`) com linha do tempo, dados do cliente e rota de entrega. | B, F | Parcial (página pronta; o mapa da rota entra com a VER-92, hoje é exibido o endereço) | VER-95, VER-96 |
+| RF-55 | O workflow do pedido ganha as etapas Recebido (`ABERTA`), Em Preparação, A Caminho (só Entrega) e Concluído (`FINALIZADA`). | B, F | Implementado | VER-95, VER-96 |
+| RF-56 | O Vendedor propõe ajuste de quantidade ou pesagem, e o cliente aprova ou recusa por um banner no histórico; não há alteração unilateral. Aceitar atualiza quantidades, total, pagamento e estoque; recusar cancela o pedido. | B, F | Implementado | VER-95, VER-96 |
 | RF-57 | O Vendedor recebe e-mail de novo pedido e o cliente recebe e-mail a cada atualização de status. | B | Planejado | VER-82 |
 
 ### 2.7 Avaliações
@@ -125,7 +125,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 
 | ID | Requisito | Camada | Estado | Ref. |
 |---|---|:-:|---|---|
-| RF-80 | Falhas de rota, de carregamento ou de API mostram uma tela de erro amigável, e rotas inexistentes mostram uma página 404; nunca uma tela em branco. | F | Parcial | VER-53, VER-55 |
+| RF-80 | Falhas de rota, de carregamento ou de API mostram uma tela de erro amigável, e rotas inexistentes mostram uma página 404; nunca uma tela em branco. | F | Implementado (QA pendente, VER-57) | VER-53, VER-55 |
 | RF-81 | Componentes comuns (paginação, confirmação, seletor de quantidade, estado vazio e abas da conta) são centralizados e reutilizados. | F | Planejado | VER-48 |
 | RF-82 | Todas as páginas carregam dados por data loaders do React Router. | F | Implementado | VER-51, VER-53 |
 
