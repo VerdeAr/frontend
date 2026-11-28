@@ -152,7 +152,7 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - `ProductHeaderInfo` mostra `average_rating` e `review_count` vindos da API; sem avaliações, exibe "Novo" e "Ainda sem avaliações".
 - `ProductActionsBar` tem o seletor de quantidade (de 1 até o estoque) e o botão de adicionar à sacola. Sem login, o visitante é enviado ao `/login` e volta para o produto depois.
 - `ProductSellerCard` mostra o nome da fazenda, o responsável e a descrição do produtor, com texto padrão quando faltam dados.
-- `ProductShippingSimulator` é **informativo**: mostra a taxa fixa do produtor (ou uma estimativa de R$ 10,00 se o produtor não tiver taxa) e "Retirada: Grátis". O bairro escolhido não altera o valor, e o frete real é sempre o calculado pela API no carrinho.
+- `ProductShippingSimulator`: permite simular o frete na PDP por CEP (com máscara `00000-000`) ou endereço informando o `seller_id` do produtor, chamando `POST /frete/calcular-rota` (`frete.service.ts`). O valor exibido é idêntico ao cálculo do backend para a entrega (ou "Retirada: Grátis"), com suporte a mapa de rota dinâmico (Leaflet carregado sob demanda), alerta de fora do raio e tratamento de indisponibilidade com retry.
 
 ---
 
@@ -171,7 +171,7 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - Subtotal, frete e total vêm calculados pela API; o frontend só exibe.
 
 ### Camada de serviços
-`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `neighborhood`, `sale` e `seller-products`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas (como a consulta ao ViaCEP em `cep.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação.
+`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `frete` (`frete.service.ts` para cálculo de rotas e coordenadas GeoJSON via backend), `neighborhood`, `sale` e `seller-products`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas (como a consulta ao ViaCEP em `cep.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação.
 
 ### Cliente HTTP (`lib/api.ts`)
 - `baseURL` vem de `VITE_API_BASEURL`; se vazia, usa `http://localhost:3000`. Timeout de 15 s.
@@ -252,9 +252,9 @@ Cada card de pedido leva à página `/vendedor/pedidos/:id` (`GET /vendedor/pedi
 - **O E2E depende da `main` do backend.** O job E2E do CI baixa o repositório do backend e sobe a API real; uma mudança incompatível lá pode quebrar o E2E do frontend. A versão pode ser fixada com a variável `E2E_BACKEND_REF` (ver [CICD.md](CICD.md)).
 - **O `POST /vendas/checkout` devolve a entidade crua da venda** (pagamento como objeto, itens sem `product_name`), diferente do `GET /vendas/:id`. Por isso a tela de pedido confirmado busca o pedido pelo ID em vez de usar a resposta do checkout. Corrigir na origem é tarefa do backend.
 - **Rotas órfãs:** `/produtos/busca` é linkada na busca mobile do Header, mas não existe e hoje cai na página 404; ainda não há tarefa associada.
-- **Simulador de frete da PDP:** o valor exibido é uma estimativa e pode diferir do frete do carrinho, que soma a taxa de cada produtor.
+- **Cálculo de frete e rotas:** o frontend não realiza cálculos matemáticos de distância/frete nem armazena credenciais do OpenRouteService (ORS) ou coordenadas de produtores. Todos os valores de frete (`shipping`, `shipping_details`), totais e polilinhas GeoJSON vêm exclusivamente da API (`GET /carrinho` e `POST /frete/calcular-rota`). O mapa Leaflet é carregado sob demanda via `React.lazy` (`DeliveryRouteMap`) para evitar impacto no bundle principal (~170 kB poupados).
 - **Sem refresh token** (ver seção 6).
-- **Mapa da rota de entrega:** o detalhe do pedido do vendedor mostra só o endereço em texto; o mapa entra com a VER-92 (Leaflet), ainda fora do `main`.
+- **Mapa da rota de entrega:** disponível no carrinho, checkout e simulador da PDP via `DeliveryRouteMap`; o detalhe do pedido do vendedor integrará o componente na etapa de fechamento da VER-92.
 - **Sem pasta `hooks/`:** a lógica reutilizável hoje vive nos stores e nos componentes.
 
 ---
