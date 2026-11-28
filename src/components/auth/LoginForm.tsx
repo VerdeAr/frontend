@@ -114,6 +114,16 @@ export function LoginForm({ onSuccess, className }: LoginFormProps) {
 				{...register("password")}
 			/>
 
+			<div className="flex justify-end -mt-1">
+				<Link
+					to="/esqueci-senha"
+					state={location.state}
+					className="text-xs font-semibold text-primary hover:underline underline-offset-4 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm inline-flex items-center min-h-[44px]"
+				>
+					Esqueci minha senha
+				</Link>
+			</div>
+
 			<Button
 				type="submit"
 				className="h-12 w-full mt-2 font-semibold text-sm rounded-xl shadow-xs transition-all"

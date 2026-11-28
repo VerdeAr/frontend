@@ -49,6 +49,15 @@ function renderizar(
 						</div>
 					}
 				/>
+				<Route
+					path="/esqueci-senha"
+					element={
+						<div>
+							<p>Página de recuperação de senha</p>
+							<StateInspector />
+						</div>
+					}
+				/>
 			</Routes>
 		</MemoryRouter>,
 	);
@@ -237,6 +246,37 @@ describe("LoginForm: interface", () => {
 		expect(await screen.findByText("Página de cadastro")).toBeInTheDocument();
 		expect(screen.getByTestId("inherited-from")).toHaveTextContent(
 			"/produtos/prod-456",
+		);
+	});
+
+	it("leva para a recuperação de senha pelo link", async () => {
+		const usuario = userEvent.setup();
+		renderizar();
+
+		const link = screen.getByRole("link", { name: "Esqueci minha senha" });
+		expect(link).toHaveAttribute("href", "/esqueci-senha");
+
+		await usuario.click(link);
+		expect(
+			await screen.findByText("Página de recuperação de senha"),
+		).toBeInTheDocument();
+	});
+
+	it("preserva o estado de navegação ao clicar em Esqueci minha senha", async () => {
+		const usuario = userEvent.setup();
+		renderizar(undefined, [
+			{ pathname: "/login", state: { from: "/produtos/prod-789" } },
+		]);
+
+		await usuario.click(
+			screen.getByRole("link", { name: "Esqueci minha senha" }),
+		);
+
+		expect(
+			await screen.findByText("Página de recuperação de senha"),
+		).toBeInTheDocument();
+		expect(screen.getByTestId("inherited-from")).toHaveTextContent(
+			"/produtos/prod-789",
 		);
 	});
 });
