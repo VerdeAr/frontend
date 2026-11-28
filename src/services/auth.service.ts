@@ -1,8 +1,12 @@
 import { api } from "@/lib/api";
 import type {
 	AuthResponse,
+	ForgotPasswordData,
+	ForgotPasswordResponse,
 	LoginCredentials,
 	RegisterData,
+	ResetPasswordData,
+	ResetPasswordResponse,
 	UpdatePasswordData,
 	UpdateProfileData,
 	UpdateShippingData,
@@ -60,6 +64,24 @@ export const authService = {
 			message: string;
 			fixed_shipping_rate: number;
 		}>("/pessoa/frete", data);
+		return response.data;
+	},
+
+	async forgotPassword(
+		data: ForgotPasswordData,
+	): Promise<ForgotPasswordResponse> {
+		const response = await api.post<ForgotPasswordResponse>(
+			"/auth/forgot-password",
+			data,
+		);
+		return response.data;
+	},
+
+	async resetPassword(data: ResetPasswordData): Promise<ResetPasswordResponse> {
+		const response = await api.post<ResetPasswordResponse>(
+			"/auth/reset-password",
+			data,
+		);
 		return response.data;
 	},
 };
