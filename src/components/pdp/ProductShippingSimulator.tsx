@@ -17,6 +17,7 @@ import {
 	DeliveryRouteMapSkeleton,
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { formatBRL } from "@/lib/formatters";
 import { maskCep } from "@/lib/masks";
 import { cn } from "@/lib/utils";
@@ -41,7 +42,8 @@ export function ProductShippingSimulator({
 	const user = useAuthStore((state) => state.user);
 	const cepInputId = useId();
 
-	const [cep, setCep] = useState<string>(user?.cep ? maskCep(user.cep) : "");
+	const initialCep = user?.zip_code || user?.cep;
+	const [cep, setCep] = useState<string>(initialCep ? maskCep(initialCep) : "");
 	const [isCalculating, setIsCalculating] = useState(false);
 	const [calculation, setCalculation] = useState<CalcularRotaResponse | null>(
 		null,
@@ -79,16 +81,27 @@ export function ProductShippingSimulator({
 			setCalculation(result);
 		} catch (err: unknown) {
 			console.warn("Erro ao simular frete na PDP:", err);
-			setError(
-				"Não foi possível calcular o frete para este CEP. Verifique o número ou tente novamente.",
+			const message = getApiErrorMessage(
+				err,
+				"Não foi possível calcular o frete para este CEP. Tente novamente.",
 			);
+			setError(message);
 		} finally {
 			setIsCalculating(false);
 		}
 	};
 
-	const isOutOfRange = calculation?.status === "OUT_OF_RANGE";
-	const isUnavailable = calculation?.status === "UNAVAILABLE";
+	const isOutOfRange =
+		calculation?.within_radius === false ||
+		calculation?.status === "FORA_DO_RAIO" ||
+		calculation?.status === "OUT_OF_RANGE";
+
+	const isUnavailable =
+		calculation?.status === "INDISPONIVEL" ||
+		calculation?.status === "UNAVAILABLE";
+
+	const shippingCostValue =
+		calculation?.shipping_cost ?? calculation?.shipping_fee ?? 0;
 
 	return (
 		<div
@@ -210,54 +223,65 @@ export function ProductShippingSimulator({
 						</div>
 						<div className="text-right">
 							<span className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300">
-								{calculation.shipping_fee === 0
+								{shippingCostValue === 0
 									? "Grátis"
-									: formatBRL(calculation.shipping_fee)}
+									: formatBRL(shippingCostValue)}
 							</span>
 						</div>
 					</div>
 
-					{/* Distância e tempo de condução da rota */}
-					<div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground pt-0.5">
-						<div className="flex items-center gap-1.5">
-							<Navigation className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-							<span>
-								Distância: <strong>{calculation.distance_km ?? "--"} km</strong>
-							</span>
+					{/* Distância e tempo de condução da rota (quando disponíveis) */}
+					{(calculation.distance_km !== undefined ||
+						calculation.duration_min !== undefined) && (
+						<div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground pt-0.5">
+							{calculation.distance_km !== undefined && (
+								<div className="flex items-center gap-1.5">
+									<Navigation className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+									<span>
+										Distância: <strong>{calculation.distance_km} km</strong>
+									</span>
+								</div>
+							)}
+							{calculation.duration_min !== undefined && (
+								<div className="flex items-center gap-1.5">
+									<Clock className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+									<span>
+										Tempo estimado:{" "}
+										<strong>~{calculation.duration_min} min</strong>
+									</span>
+								</div>
+							)}
 						</div>
-						<div className="flex items-center gap-1.5">
-							<Clock className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-							<span>
-								Tempo estimado:{" "}
-								<strong>~{calculation.duration_min ?? "--"} min</strong>
-							</span>
-						</div>
-					</div>
+					)}
 
-					<div className="flex items-center justify-between text-[11px] text-muted-foreground/80 bg-background/50 rounded-lg p-2 border border-border/40">
-						<span>Trajeto da propriedade rural até você</span>
-						<button
-							type="button"
-							onClick={() => setIsMapExpanded((prev) => !prev)}
-							className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 transition-colors"
-						>
-							<MapIcon className="size-3" />
-							<span>{isMapExpanded ? "Ocultar Mapa" : "Ver Rota"}</span>
-						</button>
-					</div>
+					{/* Trajeto e Mapa Interativo (exibido apenas quando houver route) */}
+					{Boolean(calculation.route ?? calculation.geojson) && (
+						<>
+							<div className="flex items-center justify-between text-[11px] text-muted-foreground/80 bg-background/50 rounded-lg p-2 border border-border/40">
+								<span>Trajeto da propriedade rural até você</span>
+								<button
+									type="button"
+									onClick={() => setIsMapExpanded((prev) => !prev)}
+									className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 transition-colors"
+								>
+									<MapIcon className="size-3" />
+									<span>{isMapExpanded ? "Ocultar Mapa" : "Ver Rota"}</span>
+								</button>
+							</div>
 
-					{/* Mapa Interativo Renderizado */}
-					{isMapExpanded && (
-						<div className="pt-1 animate-in fade-in duration-300">
-							<DeliveryRouteMap
-								geojson={calculation.geojson}
-								origin={calculation.origin}
-								destination={calculation.destination}
-								distanceKm={calculation.distance_km}
-								durationMinutes={calculation.duration_min}
-								className="h-56 sm:h-64 rounded-xl"
-							/>
-						</div>
+							{isMapExpanded && (
+								<div className="pt-1 animate-in fade-in duration-300">
+									<DeliveryRouteMap
+										route={calculation.route ?? calculation.geojson}
+										origin={calculation.origin}
+										destination={calculation.destination}
+										distanceKm={calculation.distance_km}
+										durationMinutes={calculation.duration_min}
+										className="h-56 sm:h-64 rounded-xl"
+									/>
+								</div>
+							)}
+						</>
 					)}
 
 					<div className="flex items-center gap-2 text-muted-foreground text-[11px]">

@@ -39,14 +39,42 @@ describe("ProductShippingSimulator", () => {
 		expect(screen.getByText("Grátis")).toBeInTheDocument();
 	});
 
-	it("dispara cálculo de frete ao preencher 8 dígitos e exibe valor retornado pelo backend", async () => {
+	it("inicializa com o CEP cadastrado no perfil do usuário via zip_code", () => {
+		useAuthStore.setState({
+			user: {
+				id: "u1",
+				name: "Maria",
+				email: "maria@teste.com",
+				role: "CLIENTE",
+				is_active: true,
+				zip_code: "86300000",
+			},
+		});
+
+		render(<ProductShippingSimulator sellerId="seller-1" />);
+
+		const input = screen.getByRole("textbox", {
+			name: /informe seu cep/i,
+		}) as HTMLInputElement;
+		expect(input.value).toBe("86300-000");
+	});
+
+	it("dispara cálculo de frete por km e exibe valor correto retornado pelo backend (ex: R$ 32,00)", async () => {
 		vi.mocked(freteService.calcularRota).mockResolvedValueOnce({
-			shipping_fee: 14.5,
-			distance_km: 6.8,
-			duration_min: 11,
+			shipping_cost: 32.0,
+			distance_km: 15.0,
+			duration_min: 22,
+			within_radius: true,
 			status: "OK",
-			origin: { lat: -23.15, lng: -50.61 },
-			destination: { lat: -23.18, lng: -50.64, label: "Centro" },
+			route: {
+				type: "LineString",
+				coordinates: [
+					[-50.61, -23.15],
+					[-50.64, -23.18],
+				],
+			},
+			origin: { latitude: -23.15, longitude: -50.61 },
+			destination: { latitude: -23.18, longitude: -50.64, label: "Centro" },
 		});
 
 		render(<ProductShippingSimulator sellerId="seller-1" />);
@@ -61,15 +89,33 @@ describe("ProductShippingSimulator", () => {
 			});
 		});
 
-		expect(await screen.findByText("R$ 14,50")).toBeInTheDocument();
-		expect(screen.getByText("6.8 km")).toBeInTheDocument();
-		expect(screen.getByText("~11 min")).toBeInTheDocument();
+		expect(await screen.findByText("R$ 32,00")).toBeInTheDocument();
+		expect(screen.getByText("15 km")).toBeInTheDocument();
+		expect(screen.getByText("~22 min")).toBeInTheDocument();
+		expect(screen.getByTestId("delivery-route-map")).toBeInTheDocument();
 	});
 
-	it("exibe aviso destacado quando endereço estiver fora do raio de entrega", async () => {
+	it("exibe valor correto para frete fixo (ex: R$ 10,00) sem renderizar mapa quando não houver rota", async () => {
 		vi.mocked(freteService.calcularRota).mockResolvedValueOnce({
-			shipping_fee: 0,
-			status: "OUT_OF_RANGE",
+			shipping_cost: 10.0,
+			within_radius: true,
+			status: "OK",
+		});
+
+		render(<ProductShippingSimulator sellerId="seller-1" />);
+
+		const input = screen.getByRole("textbox", { name: /informe seu cep/i });
+		await userEvent.type(input, "86300000");
+
+		expect(await screen.findByText("R$ 10,00")).toBeInTheDocument();
+		expect(screen.queryByTestId("delivery-route-map")).not.toBeInTheDocument();
+	});
+
+	it("exibe aviso destacado quando endereço estiver fora do raio de entrega (status FORA_DO_RAIO)", async () => {
+		vi.mocked(freteService.calcularRota).mockResolvedValueOnce({
+			shipping_cost: 0,
+			within_radius: false,
+			status: "FORA_DO_RAIO",
 			message: "Endereço fora do raio de 25 km atendido pelo produtor.",
 		});
 
@@ -86,10 +132,17 @@ describe("ProductShippingSimulator", () => {
 		).toBeInTheDocument();
 	});
 
-	it("exibe mensagem de erro e botão tentar quando a chamada falhar", async () => {
-		vi.mocked(freteService.calcularRota).mockRejectedValueOnce(
-			new Error("Falha no servidor"),
-		);
+	it("exibe mensagem real devolvida pela API quando a chamada falhar com erro 422", async () => {
+		const axios422Error = {
+			isAxiosError: true,
+			response: {
+				status: 422,
+				data: {
+					message: "Endereço fora da área de entrega direta da propriedade.",
+				},
+			},
+		};
+		vi.mocked(freteService.calcularRota).mockRejectedValueOnce(axios422Error);
 
 		render(<ProductShippingSimulator sellerId="seller-1" />);
 
@@ -98,7 +151,7 @@ describe("ProductShippingSimulator", () => {
 
 		expect(
 			await screen.findByText(
-				/não foi possível calcular o frete para este cep/i,
+				"Endereço fora da área de entrega direta da propriedade.",
 			),
 		).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: /tentar/i })).toBeInTheDocument();
