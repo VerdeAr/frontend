@@ -1,7 +1,6 @@
 import {
 	AlertCircle,
 	ArrowLeft,
-	HelpCircle,
 	Loader2,
 	MapPin,
 	Navigation,
@@ -10,7 +9,7 @@ import {
 	Store,
 	Truck,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	Link,
 	useLoaderData,
@@ -23,18 +22,11 @@ import {
 	DeliveryAddressCard,
 	PaymentMethodSelector,
 } from "@/components/checkout";
-import {
-	DeliveryRouteMap,
-	DeliveryRouteMapSkeleton,
-} from "@/components/common";
+import { DeliveryRouteMap } from "@/components/common";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatBRL } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { CheckoutLoaderData } from "@/router/loaders";
-import {
-	type CalcularRotaResponse,
-	freteService,
-} from "@/services/frete.service";
 import { saleService } from "@/services/sale.service";
 import {
 	selectCartItems,
@@ -64,70 +56,49 @@ export default function CheckoutPage() {
 
 	const isLoading = navigation.state === "loading";
 
-	const [routeData, setRouteData] = useState<CalcularRotaResponse | null>(null);
-	const [isRouteLoading, setIsRouteLoading] = useState(false);
-	const [routeError, setRouteError] = useState<string | null>(null);
 	const [paymentMethod, setPaymentMethod] = useState<string>(
 		cart?.payment_method || "PIX",
 	);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-	useEffect(() => {
-		if (cart?.payment_method) {
-			setPaymentMethod(cart.payment_method);
-		}
-	}, [cart?.payment_method]);
-
 	const hasAnyAddress = Boolean(
-		user?.address?.trim() || user?.street?.trim() || user?.cep?.trim(),
+		user?.address?.trim() ||
+			user?.street?.trim() ||
+			user?.zip_code?.trim() ||
+			user?.cep?.trim(),
 	);
-
-	const fetchRoute = useCallback(async () => {
-		if (deliveryType !== "ENTREGA" || !hasAnyAddress) {
-			setRouteData(null);
-			setRouteError(null);
-			setIsRouteLoading(false);
-			return;
-		}
-
-		setIsRouteLoading(true);
-		setRouteError(null);
-
-		try {
-			const destinationAddress = user?.address || user?.street || undefined;
-			const res = await freteService.calcularRota({
-				address: destinationAddress,
-				cep: user?.cep || undefined,
-			});
-			setRouteData(res);
-		} catch (err: unknown) {
-			console.warn("Falha ao calcular rota no checkout:", err);
-			setRouteError(
-				"Não foi possível calcular o trajeto da entrega para o seu endereço.",
-			);
-		} finally {
-			setIsRouteLoading(false);
-		}
-	}, [deliveryType, hasAnyAddress, user?.address, user?.street, user?.cep]);
-
-	useEffect(() => {
-		fetchRoute();
-	}, [fetchRoute]);
 
 	const isOutOfRange =
 		deliveryType === "ENTREGA" &&
-		(cart?.shipping_status === "OUT_OF_RANGE" ||
-			routeData?.status === "OUT_OF_RANGE");
+		(cart?.shipping_status === "FORA_DO_RAIO" ||
+			cart?.shipping_status === "OUT_OF_RANGE");
 
 	const isUnavailable =
 		deliveryType === "ENTREGA" &&
-		(cart?.shipping_status === "UNAVAILABLE" ||
-			routeData?.status === "UNAVAILABLE");
+		(cart?.shipping_status === "INDISPONIVEL" ||
+			cart?.shipping_status === "UNAVAILABLE");
 
 	const isDeliveryBlocked =
 		deliveryType === "ENTREGA" &&
-		(!hasAnyAddress || isOutOfRange || isUnavailable);
+		(!hasAnyAddress ||
+			(Boolean(cart?.shipping_status) && cart?.shipping_status !== "OK"));
+
+	const blockReason = !hasAnyAddress
+		? "Endereço de entrega necessário. Cadastre seu endereço no perfil para prosseguir."
+		: isOutOfRange
+			? cart?.shipping_message ||
+				"Seu endereço está fora do raio de entrega dos produtores deste pedido."
+			: isUnavailable
+				? cart?.shipping_message ||
+					"Entrega temporariamente indisponível para este destino."
+				: cart?.shipping_message ||
+					"Entrega indisponível para o endereço informado.";
+
+	// Rota traçada nos detalhes de frete
+	const detailWithRoute = cart?.shipping_details?.find((detail) =>
+		Boolean(detail.route),
+	);
 
 	const handleSubmitOrder = async () => {
 		setErrorMessage(null);
@@ -139,10 +110,9 @@ export default function CheckoutPage() {
 			return;
 		}
 
-		if (deliveryType === "ENTREGA" && (isOutOfRange || isUnavailable)) {
+		if (deliveryType === "ENTREGA" && isDeliveryBlocked) {
 			setErrorMessage(
-				cart?.shipping_message ||
-					routeData?.message ||
+				blockReason ||
 					"Entrega indisponível para o endereço cadastrado. Retorne ao carrinho e selecione 'Retirada no Local'.",
 			);
 			return;
@@ -293,26 +263,30 @@ export default function CheckoutPage() {
 						)}
 
 						{/* Alerta de fora do raio / indisponível com sugestão de retirada */}
-						{deliveryType === "ENTREGA" && (isOutOfRange || isUnavailable) && (
-							<div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs flex flex-col gap-2.5 text-destructive">
-								<div className="flex items-center gap-2 font-semibold">
-									<AlertCircle className="size-4 shrink-0" />
-									<span>Entrega indisponível para este endereço</span>
+						{deliveryType === "ENTREGA" &&
+							isDeliveryBlocked &&
+							hasAnyAddress && (
+								<div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs flex flex-col gap-2.5 text-destructive">
+									<div className="flex items-center gap-2 font-semibold">
+										<AlertCircle className="size-4 shrink-0" />
+										<span>
+											{isOutOfRange
+												? "Fora do raio de entrega"
+												: "Entrega indisponível para este endereço"}
+										</span>
+									</div>
+									<p className="text-[11px] leading-relaxed">{blockReason}</p>
+									<Link
+										to="/carrinho"
+										className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 text-xs text-foreground"
+									>
+										<Store className="size-3.5 mr-1" />
+										<span>
+											Voltar ao carrinho e mudar para Retirada no Local
+										</span>
+									</Link>
 								</div>
-								<p className="text-[11px] leading-relaxed">
-									{cart?.shipping_message ||
-										routeData?.message ||
-										"Seu endereço está fora do raio de entrega dos produtores deste pedido."}
-								</p>
-								<Link
-									to="/carrinho"
-									className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 text-xs text-foreground"
-								>
-									<Store className="size-3.5 mr-1" />
-									<span>Voltar ao carrinho e mudar para Retirada no Local</span>
-								</Link>
-							</div>
-						)}
+							)}
 
 						{/* Detalhamento de frete por vendedor quando há múltiplos produtores */}
 						{deliveryType === "ENTREGA" &&
@@ -336,83 +310,66 @@ export default function CheckoutPage() {
 													: ""}
 											</span>
 											<span className="font-medium text-foreground shrink-0">
-												{formatBRL(detail.shipping_fee)}
+												{formatBRL(
+													detail.shipping_cost ?? detail.shipping_fee ?? 0,
+												)}
 											</span>
 										</div>
 									))}
 								</div>
 							)}
 
-						{/* Card da Rota e Mapa Interativo (quando Entrega selecionada e endereço existente) */}
-						{deliveryType === "ENTREGA" && hasAnyAddress && !isOutOfRange && (
-							<div className="rounded-3xl border border-emerald-600/25 bg-card p-5 sm:p-6 shadow-xs flex flex-col gap-3.5 animate-in fade-in duration-300">
-								<div className="flex items-center justify-between">
-									<div className="flex items-center gap-2.5">
-										<div className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-											<Truck className="size-4" />
+						{/* Card da Rota e Mapa Interativo (quando Entrega selecionada e houver rota traçada) */}
+						{deliveryType === "ENTREGA" &&
+							hasAnyAddress &&
+							!isDeliveryBlocked &&
+							detailWithRoute?.route && (
+								<div className="rounded-3xl border border-emerald-600/25 bg-card p-5 sm:p-6 shadow-xs flex flex-col gap-3.5 animate-in fade-in duration-300">
+									<div className="flex items-center justify-between">
+										<div className="flex items-center gap-2.5">
+											<div className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+												<Truck className="size-4" />
+											</div>
+											<div>
+												<h3 className="text-sm font-bold text-foreground">
+													Trajeto de Entrega
+												</h3>
+												<p className="text-xs text-muted-foreground">
+													{detailWithRoute.distance_km
+														? `${detailWithRoute.distance_km} km da propriedade rural até você`
+														: "Trajeto calculado pelo produtor"}
+												</p>
+											</div>
 										</div>
-										<div>
-											<h3 className="text-sm font-bold text-foreground">
-												Trajeto de Entrega
-											</h3>
-											<p className="text-xs text-muted-foreground">
-												{routeData?.distance_km
-													? `${routeData.distance_km} km da propriedade rural até você`
-													: "Trajeto calculado pelo produtor"}
-											</p>
+										<div className="text-right">
+											<span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+												{formatBRL(shipping)}
+											</span>
 										</div>
 									</div>
-									<div className="text-right">
-										<span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-											{formatBRL(shipping)}
-										</span>
-									</div>
-								</div>
 
-								{isRouteLoading ? (
-									<DeliveryRouteMapSkeleton className="h-56 sm:h-64 rounded-2xl" />
-								) : routeError ? (
-									<div className="flex flex-col items-center justify-center rounded-2xl border border-border/60 bg-muted/30 p-5 text-center gap-2">
-										<HelpCircle className="size-6 text-muted-foreground" />
-										<p className="text-xs text-muted-foreground max-w-xs">
-											{routeError}
-										</p>
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											onClick={fetchRoute}
-											className="h-9 text-xs gap-1.5"
-										>
-											<RefreshCw className="size-3" />
-											<span>Tentar novamente</span>
-										</Button>
-									</div>
-								) : (
 									<DeliveryRouteMap
-										geojson={routeData?.geojson}
-										origin={routeData?.origin}
-										destination={routeData?.destination}
-										distanceKm={routeData?.distance_km}
-										durationMinutes={routeData?.duration_min}
+										route={detailWithRoute.route}
+										origin={detailWithRoute.origin}
+										distanceKm={detailWithRoute.distance_km}
+										durationMinutes={detailWithRoute.duration_min}
 										className="h-56 sm:h-64 rounded-2xl"
 									/>
-								)}
 
-								{routeData?.distance_km !== undefined && (
-									<div className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/30 p-2.5 rounded-xl border border-border/40">
-										<Navigation className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-										<span>
-											Distância estimada:{" "}
-											<strong>{routeData.distance_km} km</strong>
-											{routeData.duration_min
-												? ` • Tempo de condução: ~${routeData.duration_min} min`
-												: ""}
-										</span>
-									</div>
-								)}
-							</div>
-						)}
+									{detailWithRoute.distance_km !== undefined && (
+										<div className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/30 p-2.5 rounded-xl border border-border/40">
+											<Navigation className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+											<span>
+												Distância estimada:{" "}
+												<strong>{detailWithRoute.distance_km} km</strong>
+												{detailWithRoute.duration_min
+													? ` • Tempo de condução: ~${detailWithRoute.duration_min} min`
+													: ""}
+											</span>
+										</div>
+									)}
+								</div>
+							)}
 
 						<PaymentMethodSelector
 							selectedMethod={paymentMethod}

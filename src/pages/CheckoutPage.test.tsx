@@ -42,6 +42,10 @@ const mockProductItem: CartItemWithProduct = {
 	},
 };
 
+function TestHydrateFallback() {
+	return <div>Carregando...</div>;
+}
+
 function renderCheckoutPage() {
 	const router = createMemoryRouter(
 		[
@@ -49,6 +53,7 @@ function renderCheckoutPage() {
 				path: "/checkout",
 				element: <CheckoutPage />,
 				loader: () => ({ error: null }),
+				HydrateFallback: TestHydrateFallback,
 			},
 		],
 		{ initialEntries: ["/checkout"] },
@@ -60,6 +65,12 @@ function renderCheckoutPage() {
 describe("CheckoutPage - Integração do Frete e Totais do Backend", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		useCartStore.setState({
+			cart: null,
+			isLoading: false,
+			isUpdating: false,
+			error: null,
+		});
 		useAuthStore.setState({
 			user: {
 				id: "u-1",
@@ -68,7 +79,7 @@ describe("CheckoutPage - Integração do Frete e Totais do Backend", () => {
 				role: "CLIENTE",
 				is_active: true,
 				address: "Rua das Flores, 50",
-				cep: "86300-000",
+				zip_code: "86300-000",
 			},
 		});
 	});
@@ -90,6 +101,9 @@ describe("CheckoutPage - Integração do Frete e Totais do Backend", () => {
 		useCartStore.setState({ cart });
 		renderCheckoutPage();
 
+		expect(
+			await screen.findByRole("heading", { name: /finalizar pedido/i }),
+		).toBeInTheDocument();
 		expect(
 			(await screen.findAllByText("R$ 10,00")).length,
 		).toBeGreaterThanOrEqual(1);
@@ -113,13 +127,13 @@ describe("CheckoutPage - Integração do Frete e Totais do Backend", () => {
 				{
 					seller_id: "seller-1",
 					farm_name: "Fazenda A",
-					shipping_fee: 10.0,
+					shipping_cost: 10.0,
 					distance_km: 5.0,
 				},
 				{
 					seller_id: "seller-2",
 					farm_name: "Sítio B",
-					shipping_fee: 7.0,
+					shipping_cost: 7.0,
 					distance_km: 3.5,
 				},
 			],
@@ -150,7 +164,7 @@ describe("CheckoutPage - Integração do Frete e Totais do Backend", () => {
 			shipping: 0,
 			total: 10.0,
 			total_items: 1,
-			shipping_status: "OUT_OF_RANGE",
+			shipping_status: "FORA_DO_RAIO",
 			shipping_message:
 				"Endereço fora do raio de 20 km atendido pelos produtores.",
 		};
@@ -159,11 +173,52 @@ describe("CheckoutPage - Integração do Frete e Totais do Backend", () => {
 		renderCheckoutPage();
 
 		expect(
-			await screen.findByText(/entrega indisponível para este endereço/i),
+			await screen.findByText(/fora do raio de entrega/i),
+		).toBeInTheDocument();
+		expect(
+			await screen.findByText(
+				/endereço fora do raio de 20 km atendido pelos produtores/i,
+			),
 		).toBeInTheDocument();
 		const submitBtn = await screen.findByRole("button", {
 			name: /confirmar e finalizar pedido/i,
 		});
 		expect(submitBtn).toBeDisabled();
+	});
+
+	it("exibe mapa interativo de entrega quando shipping_details contiver rota traçada", async () => {
+		const cartWithRoute: CartResponse = {
+			id: "cart-route",
+			user_id: "u-1",
+			delivery_type: "ENTREGA",
+			payment_method: "PIX",
+			items: [mockProductItem],
+			subtotal: 10.0,
+			shipping: 10.0,
+			total: 20.0,
+			total_items: 1,
+			shipping_status: "OK",
+			shipping_details: [
+				{
+					seller_id: "seller-1",
+					farm_name: "Fazenda A",
+					shipping_cost: 10.0,
+					distance_km: 5.0,
+					route: {
+						type: "LineString",
+						coordinates: [
+							[-50.61, -23.15],
+							[-50.64, -23.18],
+						],
+					},
+				},
+			],
+		};
+
+		useCartStore.setState({ cart: cartWithRoute });
+		renderCheckoutPage();
+
+		expect(await screen.findByText("Trajeto de Entrega")).toBeInTheDocument();
+		expect(screen.getByTestId("delivery-route-map")).toBeInTheDocument();
 	});
 });
