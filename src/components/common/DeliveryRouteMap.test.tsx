@@ -40,11 +40,25 @@ describe("DeliveryRouteMapSkeleton", () => {
 });
 
 describe("DeliveryRouteMapInner", () => {
-	it("renderiza com role de acessibilidade, texto alternativo e botão de interação", () => {
+	const sampleRouteCoordinates: [number, number][] = [
+		[-23.155, -50.615],
+		[-23.1818, -50.6475],
+	];
+
+	it("renderiza com role de acessibilidade, texto alternativo e botão de interação quando há rota", () => {
 		render(
 			<DeliveryRouteMapInner
-				origin={{ lat: -23.155, lng: -50.615, label: "Fazenda Sol" }}
-				destination={{ lat: -23.1818, lng: -50.6475, label: "Centro" }}
+				routeCoordinates={sampleRouteCoordinates}
+				origin={{
+					latitude: -23.155,
+					longitude: -50.615,
+					label: "Fazenda Sol",
+				}}
+				destination={{
+					latitude: -23.1818,
+					longitude: -50.6475,
+					label: "Centro",
+				}}
 				distanceKm={8.5}
 				durationMinutes={15}
 			/>,
@@ -69,23 +83,53 @@ describe("DeliveryRouteMapInner", () => {
 		expect(toggleButton).toHaveClass("min-w-[44px]");
 	});
 
-	it("exibe overlay com distância e tempo estimado", () => {
+	it("não renderiza nada (retorna null) quando não há rota", () => {
+		const { container } = render(
+			<DeliveryRouteMapInner distanceKm={10} durationMinutes={20} />,
+		);
+		expect(container.firstChild).toBeNull();
+	});
+
+	it("exibe overlay posicionado no topo direito com distância e tempo estimado", () => {
 		render(
 			<DeliveryRouteMapInner
+				routeCoordinates={sampleRouteCoordinates}
 				distanceKm={12.4}
 				durationMinutes={20}
 				showInfoOverlay={true}
 			/>,
 		);
 
+		const overlay = screen.getByText("Rota da Entrega").closest("div.absolute");
+		expect(overlay).toHaveClass("top-3");
+		expect(overlay).toHaveClass("right-3");
 		expect(screen.getByText("12.4 km")).toBeInTheDocument();
 		expect(screen.getByText("~20 min")).toBeInTheDocument();
 	});
 });
 
 describe("DeliveryRouteMap", () => {
-	it("renderiza o componente sob Suspense", async () => {
-		render(<DeliveryRouteMap distanceKm={5.0} durationMinutes={10} />);
+	it("não exibe o mapa quando não há route (frete fixo)", () => {
+		const { container } = render(
+			<DeliveryRouteMap distanceKm={5.0} durationMinutes={10} />,
+		);
+		expect(container.firstChild).toBeNull();
+	});
+
+	it("renderiza o componente sob Suspense quando route está presente", async () => {
+		render(
+			<DeliveryRouteMap
+				route={{
+					type: "LineString",
+					coordinates: [
+						[-50.615, -23.155],
+						[-50.6475, -23.1818],
+					],
+				}}
+				distanceKm={5.0}
+				durationMinutes={10}
+			/>,
+		);
 
 		expect(
 			await screen.findByRole("region", {

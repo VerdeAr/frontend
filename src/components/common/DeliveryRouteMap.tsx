@@ -34,6 +34,17 @@ export function DeliveryRouteMapSkeleton({
 }
 
 export function DeliveryRouteMap(props: DeliveryRouteMapProps) {
+	const rawRoute = props.route ?? props.geojson;
+	const hasRoute =
+		Boolean(rawRoute) ||
+		(Array.isArray(props.routeCoordinates) &&
+			props.routeCoordinates.length >= 2);
+
+	// Sem rota válida (como no frete fixo), não exibe o mapa
+	if (!hasRoute) {
+		return null;
+	}
+
 	return (
 		<Suspense
 			fallback={<DeliveryRouteMapSkeleton className={props.className} />}

@@ -11,7 +11,7 @@ import {
 } from "react-leaflet";
 import { cn } from "@/lib/utils";
 import {
-	parseGeoJsonToLatLngs,
+	parseRouteToLatLngs,
 	type RotaGeoJson,
 	type RoutePoint,
 } from "@/services/frete.service";
@@ -19,7 +19,8 @@ import {
 export interface DeliveryRouteMapProps {
 	origin?: RoutePoint;
 	destination?: RoutePoint;
-	geojson?: RotaGeoJson | null;
+	route?: RotaGeoJson | [number, number][] | null;
+	geojson?: RotaGeoJson | null; // Retrocompatibilidade
 	routeCoordinates?: [number, number][];
 	distanceKm?: number;
 	durationMinutes?: number;
@@ -113,6 +114,7 @@ function MapController({ points }: { points: [number, number][] }) {
 export default function DeliveryRouteMapInner({
 	origin,
 	destination,
+	route,
 	geojson,
 	routeCoordinates,
 	distanceKm,
@@ -123,9 +125,10 @@ export default function DeliveryRouteMapInner({
 	const [isInteractive, setIsInteractive] = useState(false);
 
 	// Extrai e inverte as coordenadas GeoJSON da API ([lon, lat] -> [lat, lon])
+	const rawRoute = route ?? geojson;
 	const effectiveRoute = useMemo(() => {
-		if (geojson) {
-			const parsed = parseGeoJsonToLatLngs(geojson);
+		if (rawRoute) {
+			const parsed = parseRouteToLatLngs(rawRoute);
 			if (parsed.length >= 2) return parsed;
 		}
 
@@ -133,36 +136,28 @@ export default function DeliveryRouteMapInner({
 			return routeCoordinates;
 		}
 
-		const fallbackOrigin: [number, number] = [
-			origin?.lat ?? -23.155,
-			origin?.lng ?? -50.615,
-		];
-		const fallbackDest: [number, number] = [
-			destination?.lat ?? -23.1818,
-			destination?.lng ?? -50.6475,
-		];
-		return [fallbackOrigin, fallbackDest];
-	}, [geojson, routeCoordinates, origin, destination]);
+		return [];
+	}, [rawRoute, routeCoordinates]);
 
-	const originPos: [number, number] = useMemo(
-		() => [
-			origin?.lat ?? effectiveRoute[0]?.[0] ?? -23.155,
-			origin?.lng ?? effectiveRoute[0]?.[1] ?? -50.615,
-		],
-		[origin, effectiveRoute],
-	);
+	// Sem rota válida (ex.: frete fixo), não exibe o mapa
+	if (effectiveRoute.length < 2) {
+		return null;
+	}
 
-	const destPos: [number, number] = useMemo(
-		() => [
-			destination?.lat ??
-				effectiveRoute[effectiveRoute.length - 1]?.[0] ??
-				-23.1818,
-			destination?.lng ??
-				effectiveRoute[effectiveRoute.length - 1]?.[1] ??
-				-50.6475,
-		],
-		[destination, effectiveRoute],
-	);
+	const originLat = origin?.latitude ?? origin?.lat ?? effectiveRoute[0]?.[0];
+	const originLng = origin?.longitude ?? origin?.lng ?? effectiveRoute[0]?.[1];
+
+	const destLat =
+		destination?.latitude ??
+		destination?.lat ??
+		effectiveRoute[effectiveRoute.length - 1]?.[0];
+	const destLng =
+		destination?.longitude ??
+		destination?.lng ??
+		effectiveRoute[effectiveRoute.length - 1]?.[1];
+
+	const originPos: [number, number] = [originLat, originLng];
+	const destPos: [number, number] = [destLat, destLng];
 
 	const centerLat = (originPos[0] + destPos[0]) / 2;
 	const centerLng = (originPos[1] + destPos[1]) / 2;
@@ -251,10 +246,10 @@ export default function DeliveryRouteMapInner({
 				</span>
 			</button>
 
-			{/* Overlay informativo da rota (Distância e Duração) */}
+			{/* Overlay informativo da rota posicionado no canto superior direito para não cobrir o botão de zoom (+) */}
 			{showInfoOverlay &&
 				(distanceKm !== undefined || durationMinutes !== undefined) && (
-					<div className="absolute top-3 left-3 z-1000 flex flex-wrap items-center gap-2 rounded-xl bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-md border border-border/60">
+					<div className="absolute top-3 right-3 z-1000 flex flex-wrap items-center gap-2 rounded-xl bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-md border border-border/60">
 						<div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
 							<Truck className="size-3.5" />
 							<span>Rota da Entrega</span>
