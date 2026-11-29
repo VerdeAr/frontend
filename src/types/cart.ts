@@ -2,17 +2,58 @@ import type { CartItem, DeliveryType } from "./models";
 
 export type ShippingStatus =
 	| "OK"
+	| "FORA_DO_RAIO"
+	| "INDISPONIVEL"
+	| "SEM_ENDERECO"
 	| "OUT_OF_RANGE"
 	| "UNAVAILABLE"
-	| "NO_ADDRESS"
 	| (string & {});
+
+export interface RoutePoint {
+	latitude?: number;
+	longitude?: number;
+	lat?: number;
+	lng?: number;
+	label?: string;
+}
+
+export interface GeoJsonGeometry {
+	type: "LineString" | string;
+	coordinates: [number, number][]; // GeoJSON padrão: [longitude, latitude]
+}
+
+export interface GeoJsonFeature {
+	type?: string;
+	geometry: GeoJsonGeometry;
+	properties?: {
+		distance?: number;
+		duration?: number;
+		summary?: {
+			distance?: number;
+			duration?: number;
+		};
+		[key: string]: unknown;
+	};
+}
+
+export interface RotaGeoJson {
+	type?: string;
+	features?: GeoJsonFeature[];
+	geometry?: GeoJsonGeometry;
+	coordinates?: [number, number][];
+}
 
 export interface ShippingSellerDetail {
 	seller_id: string;
 	seller_name?: string;
 	farm_name?: string;
-	shipping_fee: number;
+	shipping_cost?: number;
+	shipping_fee?: number;
 	distance_km?: number;
+	duration_min?: number;
+	within_radius?: boolean;
+	origin?: RoutePoint;
+	route?: RotaGeoJson | [number, number][] | null;
 	status?: ShippingStatus;
 	message?: string;
 }

@@ -1,86 +1,75 @@
 import { api } from "@/lib/api";
-import type { ShippingSellerDetail, ShippingStatus } from "@/types";
+import type {
+	GeoJsonFeature,
+	GeoJsonGeometry,
+	RotaGeoJson,
+	RoutePoint,
+	ShippingSellerDetail,
+	ShippingStatus,
+} from "@/types";
 
 export interface CalcularRotaPayload {
-	cep?: string;
-	address?: string;
 	seller_id?: string;
-}
-
-export interface RoutePoint {
-	lat: number;
-	lng: number;
-	label?: string;
-}
-
-export interface GeoJsonGeometry {
-	type: "LineString" | string;
-	coordinates: [number, number][]; // GeoJSON padrão: [longitude, latitude]
-}
-
-export interface GeoJsonFeature {
-	type?: string;
-	geometry: GeoJsonGeometry;
-	properties?: {
-		distance?: number;
-		duration?: number;
-		summary?: {
-			distance?: number;
-			duration?: number;
-		};
-		[key: string]: unknown;
-	};
-}
-
-export interface RotaGeoJson {
-	type?: string;
-	features?: GeoJsonFeature[];
-	geometry?: GeoJsonGeometry;
-	coordinates?: [number, number][];
+	cep?: string;
+	latitude?: number;
+	longitude?: number;
+	address?: string;
 }
 
 export interface CalcularRotaResponse {
-	shipping_fee: number;
-	price?: number;
+	shipping_cost?: number;
+	shipping_fee?: number;
 	distance_km?: number;
 	duration_min?: number;
-	status: ShippingStatus;
+	within_radius?: boolean;
+	status?: ShippingStatus;
 	message?: string;
-	geojson?: RotaGeoJson | null;
+	route?: RotaGeoJson | [number, number][] | null;
 	origin?: RoutePoint;
 	destination?: RoutePoint;
 	shipping_details?: ShippingSellerDetail[];
+	geojson?: RotaGeoJson | null;
 }
 
 /**
  * Converte coordenadas GeoJSON recebidas do backend de [longitude, latitude] para [latitude, longitude] do Leaflet.
  */
 export function parseGeoJsonToLatLngs(
-	geojson?: RotaGeoJson | null,
+	route?: RotaGeoJson | [number, number][] | null,
 ): [number, number][] {
-	if (!geojson) return [];
+	if (!route) return [];
+
+	if (Array.isArray(route)) {
+		if (route.length === 0) return [];
+		if (Array.isArray(route[0])) {
+			return (route as [number, number][]).map(([lon, lat]) => [lat, lon]);
+		}
+		return [];
+	}
 
 	let coords: [number, number][] = [];
 
 	if (
-		geojson.features &&
-		geojson.features.length > 0 &&
-		geojson.features[0]?.geometry?.coordinates
+		route.features &&
+		route.features.length > 0 &&
+		route.features[0]?.geometry?.coordinates
 	) {
-		coords = geojson.features[0].geometry.coordinates;
-	} else if (geojson.geometry?.coordinates) {
-		coords = geojson.geometry.coordinates;
-	} else if (Array.isArray(geojson.coordinates)) {
-		coords = geojson.coordinates;
+		coords = route.features[0].geometry.coordinates;
+	} else if (route.geometry?.coordinates) {
+		coords = route.geometry.coordinates;
+	} else if (Array.isArray(route.coordinates)) {
+		coords = route.coordinates;
 	}
 
 	return coords.map(([lon, lat]) => [lat, lon]);
 }
 
+export const parseRouteToLatLngs = parseGeoJsonToLatLngs;
+
 export const freteService = {
 	/**
 	 * Consulta o frete e o traçado da rota no backend através de POST /frete/calcular-rota.
-	 * O backend é a única autoridade para chamada do OpenRouteService e cálculo da distância/valor.
+	 * O backend é a única autoridade para cálculo de distância/valor via OpenRouteService.
 	 */
 	async calcularRota(
 		payload: CalcularRotaPayload = {},
@@ -89,6 +78,20 @@ export const freteService = {
 			"/frete/calcular-rota",
 			payload,
 		);
-		return response.data;
+		const data = response.data;
+		const normalizedRoute = data.route ?? data.geojson ?? null;
+		const normalizedCost = data.shipping_cost ?? data.shipping_fee ?? 0;
+		return {
+			...data,
+			shipping_cost: normalizedCost,
+			shipping_fee: normalizedCost,
+			route: normalizedRoute,
+			geojson:
+				typeof normalizedRoute === "object" && !Array.isArray(normalizedRoute)
+					? (normalizedRoute as RotaGeoJson)
+					: null,
+		};
 	},
 };
+
+export type { GeoJsonFeature, GeoJsonGeometry, RotaGeoJson, RoutePoint };
