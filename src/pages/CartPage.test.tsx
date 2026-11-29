@@ -37,6 +37,10 @@ const mockProductItem: CartItemWithProduct = {
 	},
 };
 
+function TestHydrateFallback() {
+	return <div>Carregando...</div>;
+}
+
 function renderCartPage() {
 	const router = createMemoryRouter(
 		[
@@ -44,6 +48,7 @@ function renderCartPage() {
 				path: "/carrinho",
 				element: <CartPage />,
 				loader: () => ({ error: null }),
+				HydrateFallback: TestHydrateFallback,
 			},
 		],
 		{ initialEntries: ["/carrinho"] },
@@ -55,6 +60,12 @@ function renderCartPage() {
 describe("CartPage - Integração do Frete do Backend", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		useCartStore.setState({
+			cart: null,
+			isLoading: false,
+			isUpdating: false,
+			error: null,
+		});
 		useAuthStore.setState({
 			user: {
 				id: "u-1",
@@ -63,7 +74,7 @@ describe("CartPage - Integração do Frete do Backend", () => {
 				role: "CLIENTE",
 				is_active: true,
 				address: "Rua Central, 100",
-				cep: "86300-000",
+				zip_code: "86300-000",
 			},
 		});
 	});
@@ -88,10 +99,10 @@ describe("CartPage - Integração do Frete do Backend", () => {
 		const totals = await screen.findAllByText("R$ 10,00");
 		expect(totals.length).toBeGreaterThanOrEqual(1);
 		expect(await screen.findByText("R$ 20,00")).toBeInTheDocument();
-		expect(screen.queryByText("R$ 23,40")).not.toBeInTheDocument();
+		expect(freteService.calcularRota).not.toHaveBeenCalled();
 	});
 
-	it("Cenário 2 vendedores: exibe frete discriminado por vendedor e total de R$ 37,00", async () => {
+	it("Cenário 2 vendedores: exibe frete discriminado por vendedor (R$ 10 e R$ 7) e total de R$ 37,00", async () => {
 		const cart2Sellers: CartResponse = {
 			id: "cart-2",
 			user_id: "u-1",
@@ -120,13 +131,13 @@ describe("CartPage - Integração do Frete do Backend", () => {
 				{
 					seller_id: "seller-1",
 					farm_name: "Fazenda Sol",
-					shipping_fee: 10.0,
+					shipping_cost: 10.0,
 					distance_km: 5.0,
 				},
 				{
 					seller_id: "seller-2",
 					farm_name: "Sítio Verde",
-					shipping_fee: 7.0,
+					shipping_cost: 7.0,
 					distance_km: 3.5,
 				},
 			],
@@ -137,14 +148,56 @@ describe("CartPage - Integração do Frete do Backend", () => {
 
 		expect(await screen.findByText("Frete por produtor:")).toBeInTheDocument();
 		expect(await screen.findByText(/fazenda sol/i)).toBeInTheDocument();
+		expect(
+			(await screen.findAllByText("R$ 10,00")).length,
+		).toBeGreaterThanOrEqual(1);
 		expect(await screen.findByText(/sítio verde/i)).toBeInTheDocument();
+		expect(await screen.findByText("R$ 7,00")).toBeInTheDocument();
 		expect(
 			(await screen.findAllByText("R$ 17,00")).length,
 		).toBeGreaterThanOrEqual(1);
 		expect(await screen.findByText("R$ 37,00")).toBeInTheDocument();
+		expect(freteService.calcularRota).not.toHaveBeenCalled();
 	});
 
-	it("Cenário fora do raio: bloqueia finalização, exibe alerta e sugere Retirada no Local", async () => {
+	it("Cenário com rota em shipping_details: renderiza DeliveryRouteMap sem chamar freteService", async () => {
+		const cartWithRoute: CartResponse = {
+			id: "cart-route",
+			user_id: "u-1",
+			delivery_type: "ENTREGA",
+			payment_method: "PIX",
+			items: [mockProductItem],
+			subtotal: 10.0,
+			shipping: 10.0,
+			total: 20.0,
+			total_items: 1,
+			shipping_status: "OK",
+			shipping_details: [
+				{
+					seller_id: "seller-1",
+					farm_name: "Fazenda Sol",
+					shipping_cost: 10.0,
+					distance_km: 5.0,
+					route: {
+						type: "LineString",
+						coordinates: [
+							[-50.61, -23.15],
+							[-50.64, -23.18],
+						],
+					},
+				},
+			],
+		};
+
+		useCartStore.setState({ cart: cartWithRoute });
+		renderCartPage();
+
+		expect(await screen.findByText("Trajeto da Entrega")).toBeInTheDocument();
+		expect(screen.getByTestId("delivery-route-map")).toBeInTheDocument();
+		expect(freteService.calcularRota).not.toHaveBeenCalled();
+	});
+
+	it("Cenário fora do raio (FORA_DO_RAIO): bloqueia finalização, exibe alerta e sugere Retirada no Local", async () => {
 		const cartOutOfRange: CartResponse = {
 			id: "cart-3",
 			user_id: "u-1",
@@ -155,7 +208,7 @@ describe("CartPage - Integração do Frete do Backend", () => {
 			shipping: 0,
 			total: 10.0,
 			total_items: 1,
-			shipping_status: "OUT_OF_RANGE",
+			shipping_status: "FORA_DO_RAIO",
 			shipping_message:
 				"Endereço fora do raio de 20 km atendido pelos produtores.",
 		};
@@ -183,6 +236,43 @@ describe("CartPage - Integração do Frete do Backend", () => {
 			name: /finalizar compra/i,
 		});
 		expect(checkoutBtn).toBeDisabled();
+	});
+
+	it("Cenário sem endereço cadastrado: exibe link para /minha-conta?aba=profile", async () => {
+		useAuthStore.setState({
+			user: {
+				id: "u-1",
+				name: "Cliente Teste",
+				email: "cliente@teste.com",
+				role: "CLIENTE",
+				is_active: true,
+				address: "",
+				street: "",
+				zip_code: "",
+			},
+		});
+
+		const cartNoAddress: CartResponse = {
+			id: "cart-no-addr",
+			user_id: "u-1",
+			delivery_type: "ENTREGA",
+			payment_method: "PIX",
+			items: [mockProductItem],
+			subtotal: 10.0,
+			shipping: 0,
+			total: 10.0,
+			total_items: 1,
+			shipping_status: "SEM_ENDERECO",
+		};
+
+		useCartStore.setState({ cart: cartNoAddress });
+		renderCartPage();
+
+		const link = await screen.findByRole("link", {
+			name: /cadastrar endereço agora/i,
+		});
+		expect(link).toBeInTheDocument();
+		expect(link).toHaveAttribute("href", "/minha-conta?aba=profile");
 	});
 
 	it("Cenário Retirada no Local: não exibe rota e frete é Grátis", async () => {
