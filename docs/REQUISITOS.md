@@ -76,7 +76,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RF-33 | O carrinho aceita produtos de vendedores diferentes. | B | Implementado | VER-40 |
 | RF-34 | O cliente escolhe **Entrega** ou **Retirada** e a forma de pagamento (Cartão, PIX, Dinheiro ou Boleto). | B, F | Implementado | VER-40 |
 | RF-35 | O frete soma a taxa fixa de cada vendedor presente no carrinho, só na modalidade Entrega; em Retirada é R$ 0,00. | B, F | Implementado | VER-40 |
-| RF-36 | O frete é calculado pelo backend com base na distância de condução (VER-91), exibido no carrinho, checkout e simulador da PDP sem recálculo local, com mapa da rota interativo (Leaflet) carregado sob demanda. | B, F | Parcial (F pronto na VER-92, B em implementação na VER-91) | VER-90 |
+| RF-36 | O frete é calculado pelo backend com base na distância de condução (VER-91), exibido no carrinho, checkout e simulador da PDP sem recálculo local, com mapa da rota interativo (Leaflet) carregado sob demanda. | B, F | Implementado (B concluído na VER-91, F em revisão na VER-92) | VER-90 |
 
 ### 2.5 Checkout e pedidos do cliente
 

@@ -216,7 +216,7 @@ sequenceDiagram
 Antes de finalizar uma **Entrega**, o checkout exige endereço cadastrado no perfil do cliente. A forma de pagamento padrão sugerida é PIX.
 
 ### Gestão do vendedor
-Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define o frete fixo (`/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header. O contador soma os pedidos Recebidos e Em preparação.
+Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define a modalidade de frete (fixo ou calculado por distância com marcação da propriedade rural no mapa em `/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header. O contador soma os pedidos Recebidos e Em preparação.
 
 ### Workflow do pedido e ajuste com consentimento (VER-94)
 

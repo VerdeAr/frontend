@@ -69,7 +69,7 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 | VER-62 — Endereços com CEP e autopreenchimento | Fazendo | VER-64 **Revisão** (branch `feat/VER-64-enderecos-com-cep`, ajustada para os schemas da VER-63) | VER-63 A fazer | VER-65 A fazer |
 | VER-74 — Blindagem de autenticação com cookies HTTP-Only | Fazendo | VER-76 Feito (no `main`) | VER-75 Feito | VER-77 **Fazendo** |
 | VER-78 — Avaliação pós-venda | Fazendo | VER-80 Feito | VER-79 Feito | VER-81 A fazer |
-| VER-90 — Frete dinâmico com OpenRouteService e Leaflet | Fazendo | VER-92 **Revisão** (PR #50 ajustado aos contratos Swagger: `shipping_cost`, `route`, `within_radius`, status em português, eliminação de chamadas redundantes em carrinho/checkout, bloqueio de entrega fora do raio e Leaflet com overlay reposicionado) | VER-91 **Fazendo** | VER-93 A fazer |
+| VER-90 — Frete dinâmico com OpenRouteService e Leaflet | Fazendo | VER-92 **Revisão** (PR #50 com mapa interativo Leaflet dinâmico no desktop/celular, configuração de frete fixo vs. por distância com mapa no painel do vendedor, correção de nulos no simulador e retry no carrinho/checkout) | VER-91 Feito | VER-93 A fazer |
 | VER-66 — PDP | A fazer (o Jira não atualizou a tarefa) | VER-68 Feito (no `main`) | VER-67 Feito | VER-69 A fazer |
 | VER-51 — Data loaders do React Router | A fazer (a tarefa; frontend 100% entregue no VER-53) | VER-53 Feito | VER-52 A fazer | VER-54 A fazer |
 | VER-94 — Painel do vendedor e workflow de pedidos | Fazendo | VER-96 **Revisão** (branch `feat/VER-96-detalhe-pedido-ajuste-consentimento`, ainda sem merge) | VER-95 Feito | VER-97 A fazer |
