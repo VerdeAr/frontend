@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { Clock, Hand, Navigation, Truck } from "lucide-react";
+import { Hand } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
 	MapContainer,
@@ -111,6 +111,48 @@ function MapController({ points }: { points: [number, number][] }) {
 	return null;
 }
 
+// Controlador dinâmico de interatividade: MapContainer só lê opções na criação
+// No computador: dragging sempre ligado; scrollWheelZoom ativado sob demanda
+// No celular: dragging e touchZoom ligados apenas após ativação para não prender a rolagem da página
+export function MapInteractionController({
+	isInteractive,
+}: {
+	isInteractive: boolean;
+}) {
+	const map = useMap();
+
+	useEffect(() => {
+		const isTouchDevice =
+			typeof window !== "undefined" &&
+			((typeof window.matchMedia === "function" &&
+				window.matchMedia("(pointer: coarse)").matches) ||
+				(window.innerWidth > 0 && window.innerWidth < 768));
+
+		if (!isTouchDevice) {
+			// No computador: arrastar sempre ativo
+			map.dragging?.enable();
+			if (isInteractive) {
+				map.scrollWheelZoom?.enable();
+			} else {
+				map.scrollWheelZoom?.disable();
+			}
+		} else {
+			// No celular: liga apenas após ativação pelo botão "Navegar no Mapa"
+			if (isInteractive) {
+				map.dragging?.enable();
+				map.touchZoom?.enable();
+				map.scrollWheelZoom?.enable();
+			} else {
+				map.dragging?.disable();
+				map.touchZoom?.disable();
+				map.scrollWheelZoom?.disable();
+			}
+		}
+	}, [map, isInteractive]);
+
+	return null;
+}
+
 export default function DeliveryRouteMapInner({
 	origin,
 	destination,
@@ -120,7 +162,6 @@ export default function DeliveryRouteMapInner({
 	distanceKm,
 	durationMinutes,
 	className,
-	showInfoOverlay = true,
 }: DeliveryRouteMapProps) {
 	const [isInteractive, setIsInteractive] = useState(false);
 
@@ -181,8 +222,8 @@ export default function DeliveryRouteMapInner({
 				center={[centerLat, centerLng]}
 				zoom={12}
 				scrollWheelZoom={false}
-				dragging={isInteractive}
-				touchZoom={isInteractive}
+				dragging={false}
+				touchZoom={false}
 				className="h-full w-full z-0"
 			>
 				<TileLayer
@@ -191,6 +232,7 @@ export default function DeliveryRouteMapInner({
 				/>
 
 				<MapController points={effectiveRoute} />
+				<MapInteractionController isInteractive={isInteractive} />
 
 				{/* Marcador de Origem (Produtor Rural) */}
 				<Marker position={originPos} icon={originIcon}>
@@ -224,7 +266,7 @@ export default function DeliveryRouteMapInner({
 				/>
 			</MapContainer>
 
-			{/* Botão de alternância de interação para não travar a rolagem touch mobile */}
+			{/* Botão de alternância de interação para controle e acessibilidade */}
 			<button
 				type="button"
 				onClick={() => setIsInteractive((prev) => !prev)}
@@ -242,37 +284,12 @@ export default function DeliveryRouteMapInner({
 			>
 				<Hand className="size-4" />
 				<span className="hidden sm:inline">
-					{isInteractive ? "Mapa Ativo (Toque)" : "Navegar no Mapa"}
+					{isInteractive ? "Mapa Ativo (Navegação)" : "Navegar no Mapa"}
 				</span>
 			</button>
 
-			{/* Overlay informativo da rota posicionado no canto superior direito para não cobrir o botão de zoom (+) */}
-			{showInfoOverlay &&
-				(distanceKm !== undefined || durationMinutes !== undefined) && (
-					<div className="absolute top-3 right-3 z-1000 flex flex-wrap items-center gap-2 rounded-xl bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-md border border-border/60">
-						<div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-							<Truck className="size-3.5" />
-							<span>Rota da Entrega</span>
-						</div>
-
-						{distanceKm !== undefined && (
-							<div className="flex items-center gap-1 text-muted-foreground border-l border-border/60 pl-2">
-								<Navigation className="size-3" />
-								<span>{distanceKm} km</span>
-							</div>
-						)}
-
-						{durationMinutes !== undefined && (
-							<div className="flex items-center gap-1 text-muted-foreground border-l border-border/60 pl-2">
-								<Clock className="size-3" />
-								<span>~{durationMinutes} min</span>
-							</div>
-						)}
-					</div>
-				)}
-
-			{/* Legenda rápida inferior */}
-			<div className="absolute bottom-3 right-3 z-1000 hidden sm:flex items-center gap-3 rounded-lg bg-background/90 px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground backdrop-blur-xs border border-border/50">
+			{/* Legenda rápida inferior posicionada sem cobrir o botão de navegação */}
+			<div className="absolute bottom-3 right-3 z-1000 hidden md:flex items-center gap-3 rounded-lg bg-background/90 px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground backdrop-blur-xs border border-border/50 pointer-events-none">
 				<div className="flex items-center gap-1">
 					<span className="size-2 rounded-full bg-emerald-500" />
 					<span>Origem (Produtor)</span>
