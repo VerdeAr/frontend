@@ -49,3 +49,76 @@ export const updateShippingRateSchema = z.object({
 export type UpdateShippingRateFormData = z.infer<
 	typeof updateShippingRateSchema
 >;
+
+export const updateShippingSchema = z
+	.object({
+		shipping_type: z.enum(["FIXO", "CALCULADO"]),
+		fixed_shipping_rate: z
+			.number()
+			.min(0, "A taxa de frete não pode ser negativa")
+			.optional()
+			.nullable(),
+		base_rate: z
+			.number()
+			.min(0, "A taxa base não pode ser negativa")
+			.optional()
+			.nullable(),
+		price_per_km: z
+			.number()
+			.min(0, "O preço por km não pode ser negativo")
+			.optional()
+			.nullable(),
+		max_radius: z
+			.number()
+			.min(1, "O raio de atendimento deve ser de pelo menos 1 km")
+			.optional()
+			.nullable(),
+		latitude: z.number().nullable().optional(),
+		longitude: z.number().nullable().optional(),
+	})
+	.superRefine((data, ctx) => {
+		if (data.shipping_type === "FIXO") {
+			if (
+				data.fixed_shipping_rate == null ||
+				Number.isNaN(data.fixed_shipping_rate)
+			) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: "Informe a taxa fixa de entrega",
+					path: ["fixed_shipping_rate"],
+				});
+			}
+		} else if (data.shipping_type === "CALCULADO") {
+			if (data.base_rate == null || Number.isNaN(data.base_rate)) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: "Informe a taxa base de entrega",
+					path: ["base_rate"],
+				});
+			}
+			if (data.price_per_km == null || Number.isNaN(data.price_per_km)) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: "Informe o preço por quilômetro",
+					path: ["price_per_km"],
+				});
+			}
+			if (data.max_radius == null || Number.isNaN(data.max_radius)) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: "Informe o raio máximo de atendimento em km",
+					path: ["max_radius"],
+				});
+			}
+			if (data.latitude == null || data.longitude == null) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message:
+						"Marque a localização da sua propriedade rural no mapa ou utilize sua localização atual",
+					path: ["latitude"],
+				});
+			}
+		}
+	});
+
+export type UpdateShippingFormData = z.infer<typeof updateShippingSchema>;

@@ -53,12 +53,26 @@ export const authService = {
 	async updateShipping(data: UpdateShippingData): Promise<{
 		success: boolean;
 		message: string;
-		fixed_shipping_rate: number;
+		fixed_shipping_rate?: number;
+		shipping_type?: "FIXO" | "CALCULADO";
+		base_rate?: number;
+		base_shipping_rate?: number;
+		price_per_km?: number;
+		max_radius?: number;
+		latitude?: number | null;
+		longitude?: number | null;
 	}> {
 		const response = await api.put<{
 			success: boolean;
 			message: string;
-			fixed_shipping_rate: number;
+			fixed_shipping_rate?: number;
+			shipping_type?: "FIXO" | "CALCULADO";
+			base_rate?: number;
+			base_shipping_rate?: number;
+			price_per_km?: number;
+			max_radius?: number;
+			latitude?: number | null;
+			longitude?: number | null;
 		}>("/pessoa/frete", data);
 		return response.data;
 	},
