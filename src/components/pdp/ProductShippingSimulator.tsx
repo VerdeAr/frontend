@@ -231,10 +231,10 @@ export function ProductShippingSimulator({
 					</div>
 
 					{/* Distância e tempo de condução da rota (quando disponíveis) */}
-					{(calculation.distance_km !== undefined ||
-						calculation.duration_min !== undefined) && (
+					{(calculation.distance_km != null ||
+						calculation.duration_min != null) && (
 						<div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground pt-0.5">
-							{calculation.distance_km !== undefined && (
+							{calculation.distance_km != null && (
 								<div className="flex items-center gap-1.5">
 									<Navigation className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
 									<span>
@@ -242,7 +242,7 @@ export function ProductShippingSimulator({
 									</span>
 								</div>
 							)}
-							{calculation.duration_min !== undefined && (
+							{calculation.duration_min != null && (
 								<div className="flex items-center gap-1.5">
 									<Clock className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
 									<span>

@@ -221,4 +221,33 @@ describe("CheckoutPage - Integração do Frete e Totais do Backend", () => {
 		expect(await screen.findByText("Trajeto de Entrega")).toBeInTheDocument();
 		expect(screen.getByTestId("delivery-route-map")).toBeInTheDocument();
 	});
+
+	it("exibe botão Tentar novamente quando frete estiver INDISPONIVEL no checkout", async () => {
+		const cartUnavailable: CartResponse = {
+			id: "cart-unavail-checkout",
+			user_id: "u-1",
+			delivery_type: "ENTREGA",
+			payment_method: "PIX",
+			items: [mockProductItem],
+			subtotal: 10.0,
+			shipping: 0,
+			total: 10.0,
+			total_items: 1,
+			shipping_status: "INDISPONIVEL",
+			shipping_message:
+				"Entrega temporariamente indisponível para este destino.",
+		};
+
+		useCartStore.setState({ cart: cartUnavailable });
+		renderCheckoutPage();
+
+		expect(
+			await screen.findByRole("button", { name: /tentar novamente/i }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", {
+				name: /voltar ao carrinho e mudar para retirada no local/i,
+			}),
+		).toBeInTheDocument();
+	});
 });

@@ -95,9 +95,11 @@ describe("ProductShippingSimulator", () => {
 		expect(screen.getByTestId("delivery-route-map")).toBeInTheDocument();
 	});
 
-	it("exibe valor correto para frete fixo (ex: R$ 10,00) sem renderizar mapa quando não houver rota", async () => {
+	it("exibe valor correto para frete fixo (ex: R$ 10,00) sem renderizar mapa e sem labels vazios de distância e tempo quando a API devolver null", async () => {
 		vi.mocked(freteService.calcularRota).mockResolvedValueOnce({
 			shipping_cost: 10.0,
+			distance_km: null as unknown as undefined,
+			duration_min: null as unknown as undefined,
 			within_radius: true,
 			status: "OK",
 		});
@@ -109,6 +111,8 @@ describe("ProductShippingSimulator", () => {
 
 		expect(await screen.findByText("R$ 10,00")).toBeInTheDocument();
 		expect(screen.queryByTestId("delivery-route-map")).not.toBeInTheDocument();
+		expect(screen.queryByText(/distância:/i)).not.toBeInTheDocument();
+		expect(screen.queryByText(/tempo estimado:/i)).not.toBeInTheDocument();
 	});
 
 	it("exibe aviso destacado quando endereço estiver fora do raio de entrega (status FORA_DO_RAIO)", async () => {

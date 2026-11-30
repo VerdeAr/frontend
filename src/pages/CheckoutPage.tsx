@@ -276,15 +276,38 @@ export default function CheckoutPage() {
 										</span>
 									</div>
 									<p className="text-[11px] leading-relaxed">{blockReason}</p>
-									<Link
-										to="/carrinho"
-										className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 text-xs text-foreground"
-									>
-										<Store className="size-3.5 mr-1" />
-										<span>
-											Voltar ao carrinho e mudar para Retirada no Local
-										</span>
-									</Link>
+									<div className="flex flex-wrap items-center gap-3 pt-1">
+										{isUnavailable && (
+											<Button
+												type="button"
+												variant="outline"
+												onClick={() => revalidator.revalidate()}
+												disabled={revalidator.state === "loading"}
+												className="h-10 text-xs font-semibold gap-2 border-destructive/30 hover:bg-destructive/15 text-destructive"
+											>
+												<RefreshCw
+													className={cn(
+														"size-3.5",
+														revalidator.state === "loading" && "animate-spin",
+													)}
+												/>
+												<span>
+													{revalidator.state === "loading"
+														? "Recalculando..."
+														: "Tentar novamente"}
+												</span>
+											</Button>
+										)}
+										<Link
+											to="/carrinho"
+											className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 text-xs text-foreground min-h-[44px]"
+										>
+											<Store className="size-3.5 mr-1" />
+											<span>
+												Voltar ao carrinho e mudar para Retirada no Local
+											</span>
+										</Link>
+									</div>
 								</div>
 							)}
 

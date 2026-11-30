@@ -17,6 +17,7 @@ import { CartItemList, CartSummary, DeliverySelector } from "@/components/cart";
 import { DeliveryRouteMap } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 import type { CartLoaderData } from "@/router/loaders";
 import {
 	selectCartItemCount,
@@ -238,24 +239,52 @@ export default function CartPage() {
 								)}
 
 								{/* Alerta de entrega bloqueada (fora do raio ou indisponível) com sugestão de retirada */}
-								{deliveryType === "ENTREGA" && isDeliveryBlocked && (
-									<div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs flex flex-col gap-2.5 text-destructive dark:text-destructive">
-										<div className="flex items-center gap-2 font-semibold">
-											<AlertCircle className="size-4 shrink-0" />
-											<span>Entrega em domicílio indisponível</span>
+								{deliveryType === "ENTREGA" &&
+									hasAddress &&
+									isDeliveryBlocked && (
+										<div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs flex flex-col gap-2.5 text-destructive dark:text-destructive">
+											<div className="flex items-center gap-2 font-semibold">
+												<AlertCircle className="size-4 shrink-0" />
+												<span>Entrega em domicílio indisponível</span>
+											</div>
+											<p className="text-[11px] leading-relaxed">
+												{blockReason}
+											</p>
+											<div className="flex flex-wrap items-center gap-2 mt-1">
+												{isUnavailable && (
+													<Button
+														type="button"
+														variant="outline"
+														onClick={() => revalidator.revalidate()}
+														disabled={revalidator.state === "loading"}
+														className="h-10 text-xs font-semibold gap-2 border-destructive/30 hover:bg-destructive/15"
+													>
+														<RefreshCw
+															className={cn(
+																"size-3.5",
+																revalidator.state === "loading" &&
+																	"animate-spin",
+															)}
+														/>
+														<span>
+															{revalidator.state === "loading"
+																? "Recalculando..."
+																: "Tentar novamente"}
+														</span>
+													</Button>
+												)}
+												<Button
+													type="button"
+													variant="outline"
+													onClick={() => setDeliveryType("RETIRADA")}
+													className="h-10 text-xs font-semibold gap-2 border-destructive/30 hover:bg-destructive/15"
+												>
+													<Store className="size-3.5" />
+													<span>Mudar para Retirada no Local</span>
+												</Button>
+											</div>
 										</div>
-										<p className="text-[11px] leading-relaxed">{blockReason}</p>
-										<Button
-											type="button"
-											variant="outline"
-											onClick={() => setDeliveryType("RETIRADA")}
-											className="h-10 text-xs font-semibold gap-2 border-destructive/30 hover:bg-destructive/15 mt-1"
-										>
-											<Store className="size-3.5" />
-											<span>Mudar para Retirada no Local</span>
-										</Button>
-									</div>
-								)}
+									)}
 
 								{/* Rota e Mapa Interativo (exibido apenas quando houver rota em shipping_details) */}
 								{deliveryType === "ENTREGA" &&

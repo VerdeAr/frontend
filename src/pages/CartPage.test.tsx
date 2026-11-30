@@ -273,6 +273,37 @@ describe("CartPage - Integração do Frete do Backend", () => {
 		});
 		expect(link).toBeInTheDocument();
 		expect(link).toHaveAttribute("href", "/minha-conta?aba=profile");
+		// Garante que não exibe dois avisos duplicados quando sem endereço
+		expect(
+			screen.queryByText(/mudar para retirada no local/i),
+		).not.toBeInTheDocument();
+	});
+
+	it("Cenário frete INDISPONIVEL: exibe botão de Tentar novamente para revalidação", async () => {
+		const cartUnavailable: CartResponse = {
+			id: "cart-unavail",
+			user_id: "u-1",
+			delivery_type: "ENTREGA",
+			payment_method: "PIX",
+			items: [mockProductItem],
+			subtotal: 10.0,
+			shipping: 0,
+			total: 10.0,
+			total_items: 1,
+			shipping_status: "INDISPONIVEL",
+			shipping_message:
+				"Entrega temporariamente indisponível para este destino.",
+		};
+
+		useCartStore.setState({ cart: cartUnavailable });
+		renderCartPage();
+
+		expect(
+			await screen.findByRole("button", { name: /tentar novamente/i }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /mudar para retirada no local/i }),
+		).toBeInTheDocument();
 	});
 
 	it("Cenário Retirada no Local: não exibe rota e frete é Grátis", async () => {
