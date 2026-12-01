@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/roboto";
+@import "leaflet/dist/leaflet.css";
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant short-landscape (
@@ -134,4 +135,17 @@
 	html {
 		@apply font-sans;
 	}
+}
+
+/* Leaflet Controles Touch Targets >= 44px (Mobile-first) */
+.leaflet-container .leaflet-control-zoom.leaflet-bar a {
+	width: 44px;
+	height: 44px;
+	line-height: 44px;
+	min-width: 44px;
+	min-height: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 18px;
 }

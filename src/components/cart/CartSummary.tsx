@@ -12,6 +12,8 @@ export interface CartSummaryProps {
 	deliveryType: DeliveryType | null;
 	itemCount: number;
 	isUpdating?: boolean;
+	isBlocked?: boolean;
+	blockReason?: string;
 }
 
 export function CartSummary({
@@ -21,10 +23,12 @@ export function CartSummary({
 	deliveryType,
 	itemCount,
 	isUpdating = false,
+	isBlocked = false,
+	blockReason,
 }: CartSummaryProps) {
 	const isDeliverySelected = deliveryType !== null;
 	const isCheckoutDisabled =
-		!isDeliverySelected || itemCount === 0 || isUpdating;
+		!isDeliverySelected || itemCount === 0 || isUpdating || isBlocked;
 
 	return (
 		<div className="rounded-3xl border border-border/60 bg-card p-5 sm:p-6 shadow-xs flex flex-col gap-5">
@@ -100,6 +104,13 @@ export function CartSummary({
 				{!isDeliverySelected && itemCount > 0 && (
 					<p className="text-[11px] text-center text-amber-600 dark:text-amber-400 font-medium">
 						Selecione se deseja entrega ou retirada para prosseguir.
+					</p>
+				)}
+
+				{isBlocked && (
+					<p className="text-[11px] text-center text-destructive font-medium">
+						{blockReason ||
+							"Entrega indisponível para o endereço informado. Escolha 'Retirada' para prosseguir."}
 					</p>
 				)}
 			</div>

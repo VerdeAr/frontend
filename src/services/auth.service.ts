@@ -3,11 +3,25 @@ import type {
 	AuthResponse,
 	LoginCredentials,
 	RegisterData,
+	Seller,
 	UpdatePasswordData,
 	UpdateProfileData,
 	UpdateShippingData,
 	User,
 } from "@/types";
+
+export interface UpdateShippingResponse {
+	success?: boolean;
+	message?: string;
+	user?: User;
+	seller?: Seller;
+	fixed_shipping_rate?: number | string | null;
+	shipping_base_fee?: number | string | null;
+	shipping_price_per_km?: number | string | null;
+	max_delivery_radius_km?: number | string | null;
+	latitude?: number | string | null;
+	longitude?: number | string | null;
+}
 
 export const authService = {
 	async login(credentials: LoginCredentials): Promise<AuthResponse> {
@@ -50,16 +64,13 @@ export const authService = {
 		return response.data;
 	},
 
-	async updateShipping(data: UpdateShippingData): Promise<{
-		success: boolean;
-		message: string;
-		fixed_shipping_rate: number;
-	}> {
-		const response = await api.put<{
-			success: boolean;
-			message: string;
-			fixed_shipping_rate: number;
-		}>("/pessoa/frete", data);
+	async updateShipping(
+		data: UpdateShippingData,
+	): Promise<UpdateShippingResponse> {
+		const response = await api.put<UpdateShippingResponse>(
+			"/pessoa/frete",
+			data,
+		);
 		return response.data;
 	},
 };
