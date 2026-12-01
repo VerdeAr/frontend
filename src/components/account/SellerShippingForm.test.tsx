@@ -39,18 +39,20 @@ vi.mock("leaflet", () => ({
 }));
 
 describe("SellerShippingForm", () => {
-	const mockSellerUser: User = {
+	const mockFixedSellerUser: User = {
 		id: "seller-user-1",
 		name: "Produtor João",
 		email: "joao@fazenda.com",
 		role: "VENDEDOR",
 		is_active: true,
-		fixed_shipping_rate: 10.0,
+		fixed_shipping_rate: 10,
 		seller: {
 			id: "seller-1",
 			user_id: "seller-user-1",
-			shipping_type: "FIXO",
-			fixed_shipping_rate: 10.0,
+			fixed_shipping_rate: "10.00",
+			shipping_base_fee: null,
+			shipping_price_per_km: null,
+			max_delivery_radius_km: null,
 			latitude: null,
 			longitude: null,
 		},
@@ -58,11 +60,11 @@ describe("SellerShippingForm", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		useAuthStore.setState({ user: mockSellerUser, isAuthenticated: true });
-		vi.mocked(authService.getProfile).mockResolvedValue(mockSellerUser);
+		useAuthStore.setState({ user: mockFixedSellerUser, isAuthenticated: true });
+		vi.mocked(authService.getProfile).mockResolvedValue(mockFixedSellerUser);
 	});
 
-	it("renderiza inicialmente com frete fixo quando configurado como FIXO", async () => {
+	it("renderiza inicialmente com frete fixo quando não há latitude/longitude salvas", () => {
 		render(<SellerShippingForm />);
 
 		expect(
@@ -77,12 +79,40 @@ describe("SellerShippingForm", () => {
 		expect(fixedInput).toHaveValue(10);
 	});
 
-	it("ao salvar frete fixo, envia fixed_shipping_rate e latitude/longitude como null", async () => {
+	it("lê valores salvos em user.seller como texto e abre em modo calculado quando há coordenadas", async () => {
+		useAuthStore.setState({
+			user: {
+				...mockFixedSellerUser,
+				fixed_shipping_rate: null,
+				seller: {
+					id: "seller-1",
+					user_id: "seller-user-1",
+					fixed_shipping_rate: null,
+					shipping_base_fee: "8.00",
+					shipping_price_per_km: "3.00",
+					max_delivery_radius_km: 40,
+					latitude: "-23.155",
+					longitude: "-50.615",
+				},
+			},
+			isAuthenticated: true,
+		});
+
+		render(<SellerShippingForm />);
+
+		expect(screen.getByLabelText(/taxa base/i)).toHaveValue(8);
+		expect(screen.getByLabelText(/preço por km/i)).toHaveValue(3);
+		expect(screen.getByLabelText(/raio máximo/i)).toHaveValue(40);
+		expect(await screen.findByTestId("map-container")).toBeInTheDocument();
+	});
+
+	it("ao salvar frete fixo, envia fixed_shipping_rate e latitude/longitude como null sem shipping_type", async () => {
 		vi.mocked(authService.updateShipping).mockResolvedValueOnce({
 			success: true,
 			message: "Frete atualizado com sucesso!",
 			fixed_shipping_rate: 12.5,
-			shipping_type: "FIXO",
+			latitude: null,
+			longitude: null,
 		});
 
 		render(<SellerShippingForm />);
@@ -96,36 +126,20 @@ describe("SellerShippingForm", () => {
 		await userEvent.click(submitBtn);
 
 		await waitFor(() => {
-			expect(authService.updateShipping).toHaveBeenCalledWith(
-				expect.objectContaining({
-					shipping_type: "FIXO",
-					fixed_shipping_rate: 12.5,
-					latitude: null,
-					longitude: null,
-				}),
-			);
+			expect(authService.updateShipping).toHaveBeenCalledWith({
+				fixed_shipping_rate: 12.5,
+				latitude: null,
+				longitude: null,
+			});
 		});
 
 		expect(
 			await screen.findByText(/frete atualizado com sucesso!/i),
 		).toBeInTheDocument();
+		expect(useAuthStore.getState().user?.fixed_shipping_rate).toBe(12.5);
 	});
 
-	it("permite alternar para frete calculado por distância e exibe os campos e mapa", async () => {
-		render(<SellerShippingForm />);
-
-		const calculatedTab = screen.getByRole("button", {
-			name: /calculado por distância/i,
-		});
-		await userEvent.click(calculatedTab);
-
-		expect(screen.getByLabelText(/taxa base/i)).toBeInTheDocument();
-		expect(screen.getByLabelText(/preço por km/i)).toBeInTheDocument();
-		expect(screen.getByLabelText(/raio máximo/i)).toBeInTheDocument();
-		expect(screen.getByTestId("map-container")).toBeInTheDocument();
-	});
-
-	it("ao selecionar calculado e usar localização, salva com latitude e longitude informadas", async () => {
+	it("ao selecionar calculado e usar localização, envia apenas os campos do Swagger e atualiza user.seller", async () => {
 		const mockGeolocation = {
 			getCurrentPosition: vi.fn((success) =>
 				success({
@@ -145,60 +159,110 @@ describe("SellerShippingForm", () => {
 		vi.mocked(authService.updateShipping).mockResolvedValueOnce({
 			success: true,
 			message: "Configuração de frete salva com sucesso!",
-			shipping_type: "CALCULADO",
-			base_rate: 5.0,
-			price_per_km: 2.0,
-			max_radius: 30,
+			shipping_base_fee: "8.00",
+			shipping_price_per_km: "3.00",
+			max_delivery_radius_km: 40,
 			latitude: -23.155,
 			longitude: -50.615,
 		});
 
 		render(<SellerShippingForm />);
 
-		const calculatedTab = screen.getByRole("button", {
-			name: /calculado por distância/i,
+		await userEvent.click(
+			screen.getByRole("button", { name: /calculado por distância/i }),
+		);
+
+		fireEvent.change(screen.getByLabelText(/taxa base/i), {
+			target: { value: "8.00" },
 		});
-		await userEvent.click(calculatedTab);
-
-		const baseRateInput = screen.getByLabelText(/taxa base/i);
-		fireEvent.change(baseRateInput, { target: { value: "5.00" } });
-
-		const pricePerKmInput = screen.getByLabelText(/preço por km/i);
-		fireEvent.change(pricePerKmInput, { target: { value: "2.00" } });
-
-		const maxRadiusInput = screen.getByLabelText(/raio máximo/i);
-		fireEvent.change(maxRadiusInput, { target: { value: "30" } });
-
-		// Usa o botão "Usar minha localização"
-		const locateBtn = screen.getByRole("button", {
-			name: /usar minha localização/i,
+		fireEvent.change(screen.getByLabelText(/preço por km/i), {
+			target: { value: "3.00" },
 		});
-		await userEvent.click(locateBtn);
+		fireEvent.change(screen.getByLabelText(/raio máximo/i), {
+			target: { value: "40" },
+		});
+
+		await userEvent.click(
+			screen.getByRole("button", { name: /usar minha localização/i }),
+		);
 
 		expect(
 			await screen.findByText(/propriedade marcada no mapa/i),
 		).toBeInTheDocument();
 
-		const submitBtn = screen.getByRole("button", {
-			name: /salvar configuração de frete/i,
-		});
-		await userEvent.click(submitBtn);
+		await userEvent.click(
+			screen.getByRole("button", { name: /salvar configuração de frete/i }),
+		);
 
 		await waitFor(() => {
-			expect(authService.updateShipping).toHaveBeenCalledWith(
-				expect.objectContaining({
-					shipping_type: "CALCULADO",
-					base_rate: 5,
-					price_per_km: 2,
-					max_radius: 30,
-					latitude: -23.155,
-					longitude: -50.615,
-				}),
-			);
+			expect(authService.updateShipping).toHaveBeenCalledWith({
+				shipping_base_fee: 8,
+				shipping_price_per_km: 3,
+				max_delivery_radius_km: 40,
+				latitude: -23.155,
+				longitude: -50.615,
+			});
 		});
 
 		expect(
 			await screen.findByText(/configuração de frete salva com sucesso!/i),
 		).toBeInTheDocument();
+		expect(useAuthStore.getState().user?.seller?.shipping_base_fee).toBe(
+			"8.00",
+		);
+		expect(useAuthStore.getState().user?.seller?.max_delivery_radius_km).toBe(
+			40,
+		);
+	});
+
+	it("ao deixar o raio máximo vazio no frete calculado, envia max_delivery_radius_km como null", async () => {
+		useAuthStore.setState({
+			user: {
+				...mockFixedSellerUser,
+				seller: {
+					id: "seller-1",
+					user_id: "seller-user-1",
+					shipping_base_fee: "5.00",
+					shipping_price_per_km: "2.00",
+					max_delivery_radius_km: 25,
+					latitude: -23.155,
+					longitude: -50.615,
+				},
+			},
+			isAuthenticated: true,
+		});
+
+		vi.mocked(authService.updateShipping).mockResolvedValueOnce({
+			success: true,
+			message: "Configuração de frete salva com sucesso!",
+			shipping_base_fee: 5,
+			shipping_price_per_km: 2,
+			max_delivery_radius_km: null,
+			latitude: -23.155,
+			longitude: -50.615,
+		});
+
+		render(<SellerShippingForm />);
+
+		const radiusInput = screen.getByLabelText(/raio máximo/i);
+		fireEvent.change(radiusInput, { target: { value: "" } });
+
+		await userEvent.click(
+			screen.getByRole("button", { name: /salvar configuração de frete/i }),
+		);
+
+		await waitFor(() => {
+			expect(authService.updateShipping).toHaveBeenCalledWith({
+				shipping_base_fee: 5,
+				shipping_price_per_km: 2,
+				max_delivery_radius_km: null,
+				latitude: -23.155,
+				longitude: -50.615,
+			});
+		});
+
+		expect(
+			screen.queryByText(/expected number, received NaN/i),
+		).not.toBeInTheDocument();
 	});
 });

@@ -17,48 +17,129 @@ import {
 	type UpdateShippingFormData,
 	updateShippingSchema,
 } from "@/schemas/person.schema";
-import { authService } from "@/services";
+import { authService, type UpdateShippingResponse } from "@/services";
 import { useAuthStore } from "@/stores";
+import type { UpdateShippingData, User } from "@/types";
 import { SellerPropertyMap } from "./SellerPropertyMap";
 
 interface SellerShippingFormProps {
 	className?: string;
 }
 
+function parseOptionalNumber(value: unknown): number | null {
+	if (value === "" || value === null || value === undefined) {
+		return null;
+	}
+	const parsed = Number(value);
+	return Number.isNaN(parsed) ? null : parsed;
+}
+
+function buildFormValues(user: User | null): UpdateShippingFormData {
+	const sellerData = user?.seller;
+	const savedLat = parseOptionalNumber(sellerData?.latitude ?? user?.latitude);
+	const savedLng = parseOptionalNumber(
+		sellerData?.longitude ?? user?.longitude,
+	);
+	const savedShippingType =
+		savedLat != null && savedLng != null ? "CALCULADO" : "FIXO";
+
+	return {
+		shipping_type: savedShippingType,
+		fixed_shipping_rate: parseOptionalNumber(
+			sellerData?.fixed_shipping_rate ?? user?.fixed_shipping_rate,
+		),
+		shipping_base_fee: parseOptionalNumber(
+			sellerData?.shipping_base_fee ?? user?.shipping_base_fee,
+		),
+		shipping_price_per_km: parseOptionalNumber(
+			sellerData?.shipping_price_per_km ?? user?.shipping_price_per_km,
+		),
+		max_delivery_radius_km: parseOptionalNumber(
+			sellerData?.max_delivery_radius_km ?? user?.max_delivery_radius_km,
+		),
+		latitude: savedLat,
+		longitude: savedLng,
+	};
+}
+
+function buildUpdatedUser(
+	user: User,
+	payload: UpdateShippingData,
+	result: UpdateShippingResponse,
+): User {
+	if (result.user) {
+		return {
+			...user,
+			...result.user,
+			seller: result.user.seller ?? result.seller ?? user.seller,
+		};
+	}
+
+	const nextFixedRate =
+		result.fixed_shipping_rate !== undefined
+			? parseOptionalNumber(result.fixed_shipping_rate)
+			: "fixed_shipping_rate" in payload
+				? payload.fixed_shipping_rate
+				: user.fixed_shipping_rate;
+
+	const nextBaseFee =
+		result.shipping_base_fee !== undefined
+			? result.shipping_base_fee
+			: "shipping_base_fee" in payload
+				? payload.shipping_base_fee
+				: user.seller?.shipping_base_fee;
+
+	const nextPricePerKm =
+		result.shipping_price_per_km !== undefined
+			? result.shipping_price_per_km
+			: "shipping_price_per_km" in payload
+				? payload.shipping_price_per_km
+				: user.seller?.shipping_price_per_km;
+
+	const nextMaxRadius =
+		result.max_delivery_radius_km !== undefined
+			? result.max_delivery_radius_km
+			: "max_delivery_radius_km" in payload
+				? payload.max_delivery_radius_km
+				: user.seller?.max_delivery_radius_km;
+
+	const nextLat =
+		result.latitude !== undefined ? result.latitude : payload.latitude;
+	const nextLng =
+		result.longitude !== undefined ? result.longitude : payload.longitude;
+
+	const updatedSeller = user.seller
+		? {
+				...user.seller,
+				...result.seller,
+				fixed_shipping_rate:
+					result.seller?.fixed_shipping_rate ?? nextFixedRate,
+				shipping_base_fee: result.seller?.shipping_base_fee ?? nextBaseFee,
+				shipping_price_per_km:
+					result.seller?.shipping_price_per_km ?? nextPricePerKm,
+				max_delivery_radius_km:
+					result.seller?.max_delivery_radius_km ?? nextMaxRadius,
+				latitude: result.seller?.latitude ?? nextLat,
+				longitude: result.seller?.longitude ?? nextLng,
+			}
+		: (result.seller ?? null);
+
+	return {
+		...user,
+		fixed_shipping_rate: nextFixedRate,
+		shipping_base_fee: nextBaseFee,
+		shipping_price_per_km: nextPricePerKm,
+		max_delivery_radius_km: nextMaxRadius,
+		latitude: nextLat,
+		longitude: nextLng,
+		seller: updatedSeller,
+	};
+}
+
 export function SellerShippingForm({ className }: SellerShippingFormProps) {
 	const { user, setUser } = useAuthStore();
 	const [serverError, setServerError] = useState<string | null>(null);
 	const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-	// Determina o tipo de frete inicial salvo no perfil do vendedor
-	const sellerData = user?.seller;
-	const savedLat = sellerData?.latitude ?? user?.latitude ?? null;
-	const savedLng = sellerData?.longitude ?? user?.longitude ?? null;
-	const savedShippingType =
-		sellerData?.shipping_type ||
-		user?.shipping_type ||
-		(savedLat != null && savedLng != null ? "CALCULADO" : "FIXO");
-
-	const defaultValues: UpdateShippingFormData = {
-		shipping_type: savedShippingType as "FIXO" | "CALCULADO",
-		fixed_shipping_rate: Number(user?.fixed_shipping_rate ?? 0),
-		base_rate: Number(
-			sellerData?.base_rate ??
-				sellerData?.base_shipping_rate ??
-				user?.base_rate ??
-				user?.fixed_shipping_rate ??
-				5,
-		),
-		price_per_km: Number(sellerData?.price_per_km ?? user?.price_per_km ?? 1.5),
-		max_radius: Number(
-			sellerData?.max_radius ??
-				sellerData?.max_distance ??
-				user?.max_radius ??
-				20,
-		),
-		latitude: savedLat != null ? Number(savedLat) : null,
-		longitude: savedLng != null ? Number(savedLng) : null,
-	};
 
 	const {
 		register,
@@ -69,37 +150,13 @@ export function SellerShippingForm({ className }: SellerShippingFormProps) {
 		formState: { errors, isSubmitting },
 	} = useForm<UpdateShippingFormData>({
 		resolver: zodResolver(updateShippingSchema),
-		defaultValues,
+		defaultValues: buildFormValues(user),
 	});
 
 	// Sincroniza os valores quando o usuário do store atualizar
 	useEffect(() => {
 		if (user) {
-			const sData = user.seller;
-			const lat = sData?.latitude ?? user.latitude ?? null;
-			const lng = sData?.longitude ?? user.longitude ?? null;
-			const sType =
-				sData?.shipping_type ||
-				user.shipping_type ||
-				(lat != null && lng != null ? "CALCULADO" : "FIXO");
-
-			reset({
-				shipping_type: sType as "FIXO" | "CALCULADO",
-				fixed_shipping_rate: Number(user.fixed_shipping_rate ?? 0),
-				base_rate: Number(
-					sData?.base_rate ??
-						sData?.base_shipping_rate ??
-						user.base_rate ??
-						user.fixed_shipping_rate ??
-						5,
-				),
-				price_per_km: Number(sData?.price_per_km ?? user.price_per_km ?? 1.5),
-				max_radius: Number(
-					sData?.max_radius ?? sData?.max_distance ?? user.max_radius ?? 20,
-				),
-				latitude: lat != null ? Number(lat) : null,
-				longitude: lng != null ? Number(lng) : null,
-			});
+			reset(buildFormValues(user));
 		}
 	}, [user, reset]);
 
@@ -124,58 +181,38 @@ export function SellerShippingForm({ className }: SellerShippingFormProps) {
 		setSuccessMessage(null);
 
 		try {
-			// No frete fixo, latitude e longitude devem ser enviadas como null
-			const payload = {
-				shipping_type: data.shipping_type,
-				fixed_shipping_rate:
-					data.shipping_type === "FIXO"
-						? Number(data.fixed_shipping_rate)
-						: null,
-				base_rate:
-					data.shipping_type === "CALCULADO" ? Number(data.base_rate) : null,
-				base_shipping_rate:
-					data.shipping_type === "CALCULADO" ? Number(data.base_rate) : null,
-				price_per_km:
-					data.shipping_type === "CALCULADO" ? Number(data.price_per_km) : null,
-				max_radius:
-					data.shipping_type === "CALCULADO" ? Number(data.max_radius) : null,
-				latitude: data.shipping_type === "CALCULADO" ? data.latitude : null,
-				longitude: data.shipping_type === "CALCULADO" ? data.longitude : null,
-			};
+			// Calculado envia apenas campos de distância + coordenadas; fixo envia fixed_shipping_rate e coordenadas null
+			const payload: UpdateShippingData =
+				data.shipping_type === "CALCULADO"
+					? {
+							shipping_base_fee: Number(data.shipping_base_fee),
+							shipping_price_per_km: Number(data.shipping_price_per_km),
+							max_delivery_radius_km:
+								data.max_delivery_radius_km != null
+									? Number(data.max_delivery_radius_km)
+									: null,
+							latitude: Number(data.latitude),
+							longitude: Number(data.longitude),
+						}
+					: {
+							fixed_shipping_rate: Number(data.fixed_shipping_rate),
+							latitude: null,
+							longitude: null,
+						};
 
 			const result = await authService.updateShipping(payload);
 
 			if (user) {
-				const updatedSeller = user.seller
-					? {
-							...user.seller,
-							shipping_type: payload.shipping_type,
-							fixed_shipping_rate: payload.fixed_shipping_rate,
-							base_rate: payload.base_rate,
-							price_per_km: payload.price_per_km,
-							max_radius: payload.max_radius,
-							latitude: payload.latitude,
-							longitude: payload.longitude,
-						}
-					: null;
-
-				setUser({
-					...user,
-					shipping_type: payload.shipping_type,
-					fixed_shipping_rate: payload.fixed_shipping_rate,
-					base_rate: payload.base_rate,
-					price_per_km: payload.price_per_km,
-					max_radius: payload.max_radius,
-					latitude: payload.latitude,
-					longitude: payload.longitude,
-					seller: updatedSeller,
-				});
+				const updatedUser = buildUpdatedUser(user, payload, result);
+				setUser(updatedUser);
+				reset(buildFormValues(updatedUser));
+			} else {
+				reset(data);
 			}
 
 			setSuccessMessage(
 				result.message || "Configuração de frete salva com sucesso!",
 			);
-			reset(data);
 		} catch (err: unknown) {
 			const error = err as {
 				response?: { data?: { message?: string } };
@@ -306,7 +343,9 @@ export function SellerShippingForm({ className }: SellerShippingFormProps) {
 						helperText="Informe 0 se oferecer frete grátis para todos os pedidos na região."
 						error={errors.fixed_shipping_rate?.message}
 						disabled={isSubmitting}
-						{...register("fixed_shipping_rate", { valueAsNumber: true })}
+						{...register("fixed_shipping_rate", {
+							setValueAs: parseOptionalNumber,
+						})}
 					/>
 				</div>
 			)}
@@ -316,7 +355,7 @@ export function SellerShippingForm({ className }: SellerShippingFormProps) {
 				<div className="flex flex-col gap-5 animate-in fade-in duration-200">
 					<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 						<FormInput
-							id="base_rate"
+							id="shipping_base_fee"
 							label="Taxa Base (R$)"
 							required
 							type="number"
@@ -324,13 +363,15 @@ export function SellerShippingForm({ className }: SellerShippingFormProps) {
 							min="0"
 							placeholder="5.00"
 							helperText="Valor de partida da entrega"
-							error={errors.base_rate?.message}
+							error={errors.shipping_base_fee?.message}
 							disabled={isSubmitting}
-							{...register("base_rate", { valueAsNumber: true })}
+							{...register("shipping_base_fee", {
+								setValueAs: parseOptionalNumber,
+							})}
 						/>
 
 						<FormInput
-							id="price_per_km"
+							id="shipping_price_per_km"
 							label="Preço por km (R$)"
 							required
 							type="number"
@@ -338,23 +379,26 @@ export function SellerShippingForm({ className }: SellerShippingFormProps) {
 							min="0"
 							placeholder="1.50"
 							helperText="Cobrado por cada km rodado"
-							error={errors.price_per_km?.message}
+							error={errors.shipping_price_per_km?.message}
 							disabled={isSubmitting}
-							{...register("price_per_km", { valueAsNumber: true })}
+							{...register("shipping_price_per_km", {
+								setValueAs: parseOptionalNumber,
+							})}
 						/>
 
 						<FormInput
-							id="max_radius"
+							id="max_delivery_radius_km"
 							label="Raio Máximo (km)"
-							required
 							type="number"
 							step="1"
 							min="1"
-							placeholder="25"
-							helperText="Distância máxima atendida"
-							error={errors.max_radius?.message}
+							placeholder="Sem limite"
+							helperText="Opcional. Deixe vazio para sem limite"
+							error={errors.max_delivery_radius_km?.message}
 							disabled={isSubmitting}
-							{...register("max_radius", { valueAsNumber: true })}
+							{...register("max_delivery_radius_km", {
+								setValueAs: parseOptionalNumber,
+							})}
 						/>
 					</div>
 

@@ -56,14 +56,16 @@ export interface UpdatePasswordData {
 	confirm_password: string;
 }
 
-export interface UpdateShippingData {
-	shipping_type: "FIXO" | "CALCULADO";
-	fixed_shipping_rate?: number | null;
-	base_rate?: number | null;
-	base_shipping_rate?: number | null;
-	price_per_km?: number | null;
-	max_radius?: number | null;
-	max_distance?: number | null;
-	latitude?: number | null;
-	longitude?: number | null;
-}
+export type UpdateShippingData =
+	| {
+			fixed_shipping_rate: number;
+			latitude: null;
+			longitude: null;
+	  }
+	| {
+			shipping_base_fee: number;
+			shipping_price_per_km: number;
+			max_delivery_radius_km: number | null;
+			latitude: number;
+			longitude: number;
+	  };

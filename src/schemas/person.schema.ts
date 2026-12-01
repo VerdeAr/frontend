@@ -56,23 +56,23 @@ export const updateShippingSchema = z
 		fixed_shipping_rate: z
 			.number()
 			.min(0, "A taxa de frete não pode ser negativa")
-			.optional()
-			.nullable(),
-		base_rate: z
+			.nullable()
+			.optional(),
+		shipping_base_fee: z
 			.number()
 			.min(0, "A taxa base não pode ser negativa")
-			.optional()
-			.nullable(),
-		price_per_km: z
+			.nullable()
+			.optional(),
+		shipping_price_per_km: z
 			.number()
 			.min(0, "O preço por km não pode ser negativo")
-			.optional()
-			.nullable(),
-		max_radius: z
+			.nullable()
+			.optional(),
+		max_delivery_radius_km: z
 			.number()
 			.min(1, "O raio de atendimento deve ser de pelo menos 1 km")
-			.optional()
-			.nullable(),
+			.nullable()
+			.optional(),
 		latitude: z.number().nullable().optional(),
 		longitude: z.number().nullable().optional(),
 	})
@@ -89,25 +89,24 @@ export const updateShippingSchema = z
 				});
 			}
 		} else if (data.shipping_type === "CALCULADO") {
-			if (data.base_rate == null || Number.isNaN(data.base_rate)) {
+			if (
+				data.shipping_base_fee == null ||
+				Number.isNaN(data.shipping_base_fee)
+			) {
 				ctx.addIssue({
 					code: z.ZodIssueCode.custom,
 					message: "Informe a taxa base de entrega",
-					path: ["base_rate"],
+					path: ["shipping_base_fee"],
 				});
 			}
-			if (data.price_per_km == null || Number.isNaN(data.price_per_km)) {
+			if (
+				data.shipping_price_per_km == null ||
+				Number.isNaN(data.shipping_price_per_km)
+			) {
 				ctx.addIssue({
 					code: z.ZodIssueCode.custom,
 					message: "Informe o preço por quilômetro",
-					path: ["price_per_km"],
-				});
-			}
-			if (data.max_radius == null || Number.isNaN(data.max_radius)) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					message: "Informe o raio máximo de atendimento em km",
-					path: ["max_radius"],
+					path: ["shipping_price_per_km"],
 				});
 			}
 			if (data.latitude == null || data.longitude == null) {
