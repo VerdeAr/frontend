@@ -126,6 +126,33 @@ describe("homeLoader: validações e consulta de catálogo", () => {
 		expect(parametrosChamados).not.toHaveProperty("termo");
 	});
 
+	it("normaliza página negativa, zero ou inválida para 1", async () => {
+		catalogo.getCategories.mockResolvedValue([]);
+		catalogo.getProducts.mockResolvedValue({
+			data: [],
+			total: 25,
+			page: 1,
+			limit: 12,
+			totalPages: 3,
+		});
+
+		for (const paginaInvalida of ["-3", "0", "abc"]) {
+			catalogo.getProducts.mockClear();
+			const request = new Request(
+				`http://localhost:3000/?pagina=${paginaInvalida}`,
+			);
+			await homeLoader({ request } as LoaderFunctionArgs);
+
+			expect(catalogo.getProducts).toHaveBeenCalledWith({
+				category_id: undefined,
+				search: undefined,
+				page: 1,
+				limit: 12,
+				disponivel: true,
+			});
+		}
+	});
+
 	it("captura erros na requisição e devolve estado de erro amigável", async () => {
 		catalogo.getCategories.mockRejectedValue(new Error("Falha no catálogo"));
 

@@ -22,6 +22,7 @@ import {
 	SearchBar,
 } from "@/components/catalog";
 import { Button } from "@/components/ui/button";
+import { parsePageParam } from "@/lib/pagination";
 import type { HomeLoaderData } from "@/router/loaders";
 import { useAuthStore, useCartStore } from "@/stores";
 import type { Product } from "@/types";
@@ -42,8 +43,7 @@ export default function Home() {
 	// Filtros sincronizados com a URL
 	const currentCategory = searchParams.get("categoria") || null;
 	const currentSearch = searchParams.get("q") || "";
-	const currentPage =
-		Number.parseInt(searchParams.get("pagina") || "1", 10) || 1;
+	const currentPage = parsePageParam(searchParams.get("pagina"));
 
 	// Feedback temporário de adição ao carrinho
 	const [cartFeedback, setCartFeedback] = useState<string | null>(null);
