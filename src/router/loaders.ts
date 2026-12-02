@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { z } from "zod";
 import { getApiErrorStatus } from "@/lib/api-error";
+import { parsePageParam } from "@/lib/pagination";
 import { catalogService } from "@/services/catalog.service";
 import { neighborhoodService } from "@/services/neighborhood.service";
 import { saleService } from "@/services/sale.service";
@@ -32,8 +33,7 @@ export async function homeLoader({
 		rawCategory && z.string().uuid().safeParse(rawCategory).success;
 	const currentCategory = isCategoryUuid ? rawCategory : undefined;
 	const currentSearch = url.searchParams.get("q")?.trim() || undefined;
-	const currentPage =
-		Number.parseInt(url.searchParams.get("pagina") || "1", 10) || 1;
+	const currentPage = parsePageParam(url.searchParams.get("pagina"));
 
 	try {
 		const [categories, productsResponse] = await Promise.all([
