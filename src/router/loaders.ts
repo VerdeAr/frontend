@@ -15,6 +15,9 @@ import type {
 	SellerOrderDetail,
 } from "@/types";
 
+/** Produtos por página na vitrine da Home. */
+export const PRODUCTS_PAGE_SIZE = 12;
+
 export interface HomeLoaderData {
 	categories: Category[];
 	products: Product[];
@@ -42,7 +45,7 @@ export async function homeLoader({
 				category_id: currentCategory,
 				search: currentSearch,
 				page: currentPage,
-				limit: 12,
+				limit: PRODUCTS_PAGE_SIZE,
 				disponivel: true,
 			}),
 		]);

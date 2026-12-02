@@ -22,7 +22,8 @@ import {
 	SearchBar,
 } from "@/components/catalog";
 import { Button } from "@/components/ui/button";
-import type { HomeLoaderData } from "@/router/loaders";
+import { cn } from "@/lib/utils";
+import { type HomeLoaderData, PRODUCTS_PAGE_SIZE } from "@/router/loaders";
 import { useAuthStore, useCartStore } from "@/stores";
 import type { Product } from "@/types";
 
@@ -36,14 +37,22 @@ export default function Home() {
 	const { categories, products, totalProducts, totalPages, error } =
 		useLoaderData<HomeLoaderData>();
 
-	// Estado derivado de navegação do React Router
-	const isLoadingProducts = navigation.state === "loading";
+	// Só é carregamento do catálogo quando o destino é a própria Home. Ao abrir um produto,
+	// a grade continua como está até a nova página entrar (evita salto, VER-118).
+	const pendingLocation =
+		navigation.state === "loading" ? navigation.location : undefined;
+	const isLoadingProducts = pendingLocation?.pathname === "/";
 
-	// Filtros sincronizados com a URL
-	const currentCategory = searchParams.get("categoria") || null;
-	const currentSearch = searchParams.get("q") || "";
+	// Filtros sincronizados com a URL. Durante o carregamento, já mostram a URL de destino,
+	// para a barra de filtros mudar no clique e não quando os dados chegam (VER-118).
+	const displayParams =
+		isLoadingProducts && pendingLocation
+			? new URLSearchParams(pendingLocation.search)
+			: searchParams;
+	const currentCategory = displayParams.get("categoria") || null;
+	const currentSearch = displayParams.get("q") || "";
 	const currentPage =
-		Number.parseInt(searchParams.get("pagina") || "1", 10) || 1;
+		Number.parseInt(displayParams.get("pagina") || "1", 10) || 1;
 
 	// Feedback temporário de adição ao carrinho
 	const [cartFeedback, setCartFeedback] = useState<string | null>(null);
@@ -157,9 +166,15 @@ export default function Home() {
 						</p>
 					</div>
 
-					{/* Contador de produtos */}
-					{!isLoadingProducts && !error && (
-						<div className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap self-start sm:self-auto font-medium">
+					{/* Contador de produtos: fica invisível no carregamento, mas mantém o espaço (VER-118) */}
+					{!error && (
+						<div
+							aria-hidden={isLoadingProducts}
+							className={cn(
+								"text-xs sm:text-sm text-muted-foreground whitespace-nowrap self-start sm:self-auto font-medium",
+								isLoadingProducts && "invisible",
+							)}
+						>
 							{totalProducts}{" "}
 							{totalProducts === 1
 								? "produto disponível"
@@ -238,17 +253,19 @@ export default function Home() {
 					<ProductGrid
 						products={products}
 						isLoading={isLoadingProducts}
-						skeletonCount={8}
+						// Mesma quantidade de cards da página atual, para a grade não mudar de altura
+						skeletonCount={products.length || PRODUCTS_PAGE_SIZE}
 						onAddToCart={handleAddToCart}
 						onProductClick={handleProductClick}
 						onResetFilters={handleResetFilters}
 					/>
 				)}
 
-				{/* Paginação Mobile-First */}
-				{totalPages > 1 && !isLoadingProducts && !error && (
+				{/* Paginação Mobile-First: continua montada no carregamento, com os botões desativados (VER-118) */}
+				{totalPages > 1 && !error && (
 					<nav
 						aria-label="Paginação do catálogo"
+						aria-busy={isLoadingProducts}
 						className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border/60 pt-6"
 					>
 						<p className="text-xs sm:text-sm text-muted-foreground order-2 sm:order-1">
@@ -269,7 +286,7 @@ export default function Home() {
 							<Button
 								type="button"
 								variant="outline"
-								disabled={currentPage <= 1}
+								disabled={isLoadingProducts || currentPage <= 1}
 								onClick={() => handlePageChange(currentPage - 1)}
 								className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
 							>
@@ -280,7 +297,7 @@ export default function Home() {
 							<Button
 								type="button"
 								variant="outline"
-								disabled={currentPage >= totalPages}
+								disabled={isLoadingProducts || currentPage >= totalPages}
 								onClick={() => handlePageChange(currentPage + 1)}
 								className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
 							>
