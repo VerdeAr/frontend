@@ -7,12 +7,14 @@ import CartPage from "@/pages/CartPage";
 import ChatInboxPage from "@/pages/ChatInboxPage";
 import ChatRoomPage from "@/pages/ChatRoomPage";
 import CheckoutPage from "@/pages/CheckoutPage";
+import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
 import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import NotFoundPage from "@/pages/NotFoundPage";
 import OrderSuccessPage from "@/pages/OrderSuccessPage";
 import ProductDetailPage from "@/pages/ProductDetailPage";
 import Register from "@/pages/Register";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import SellerOrderDetailPage from "@/pages/SellerOrderDetailPage";
 import {
 	cartLoader,
@@ -41,6 +43,14 @@ export const router = createBrowserRouter([
 			{
 				path: "cadastro",
 				element: <Register />,
+			},
+			{
+				path: "esqueci-senha",
+				element: <ForgotPasswordPage />,
+			},
+			{
+				path: "redefinir-senha",
+				element: <ResetPasswordPage />,
 			},
 			{
 				path: "produtos/:id",

@@ -26,6 +26,7 @@ Aplicação web (SPA) do **VerdeAr**, marketplace que conecta produtores familia
 | Vitrine (Home), com busca, categorias e paginação | Público |
 | Detalhe do produto (`/produtos/:id`) | Público |
 | Login e Cadastro | Público (usuário já logado é redirecionado para a Home) |
+| Recuperação e Redefinição de Senha (`/esqueci-senha`, `/redefinir-senha`) | Público |
 | Carrinho, Finalizar Pedido e Pedido confirmado | Logado |
 | Minha Conta (dados, senha, histórico de compras) | Logado |
 | Abas de Catálogo de produtos, Controle de pedidos e Frete (dentro de Minha Conta) | Somente Vendedor |
