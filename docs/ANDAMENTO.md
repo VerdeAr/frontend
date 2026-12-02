@@ -16,7 +16,7 @@ Legenda dos status do Jira: **Feito**, **Revisão** (code review), **Fazendo**, 
 |---|---|---|
 | VER-46 — Validações Iniciais | Feito | Levantamento de fluxos e validação das funcionalidades básicas. |
 | VER-36 — Migração | Feito | Interface migrada do monolito para SPA independente. |
-| VER-47 — Funcionalidades Finais e Qualidade | A fazer no Jira | 14 tarefas: 1 concluída (VER-17), 4 em andamento (VER-58, VER-62, VER-74 e VER-78) e 9 por iniciar. Destas, VER-51, VER-66 e VER-90 já têm subtarefas entregues ou em andamento. Há também o bug VER-108 aberto. |
+| VER-47 — Funcionalidades Finais e Qualidade | A fazer no Jira | 14 tarefas: 1 concluída (VER-17), 4 em andamento (VER-58, VER-62, VER-74 e VER-78) e 9 por iniciar. Destas, VER-51, VER-66 e VER-90 já têm subtarefas entregues ou em andamento. Há também o bug VER-108 aberto e o VER-118 (CLS) pronto para revisão. |
 
 ---
 
@@ -90,6 +90,7 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 
 ## 5. Pendências conhecidas
 
+- **VER-118 (bug, frontend, pronto para revisão):** CLS de 0,11 (com pico de 0,54) na Home e no detalhe do produto (CT-11). Corrigido na branch `fix/VER-118-cls-home-e-produto`: fonte de reserva "Roboto Fallback" (Arial com métricas ajustadas à Roboto) no `index.css`, `width`/`height` no logo do Header e do Footer, e a Home deixa de desmontar contador e paginação durante a navegação, mostra os filtros pendentes já no clique e só exibe esqueletos quando o destino é a própria vitrine. Medido com Slow 4G e sem cache: CLS entre 0,0010 e 0,0018 nas duas páginas (build e dev, com login) e 0 na navegação da vitrine (RNF-25). Depois do merge, retirar este item.
 - **VER-114 (bug, frontend, Pronto para revisão):** sistema não retornava ao produto selecionado após login (CT-01). Corrigido na branch `fix/VER-114-retorno-produto-pos-login`: `LoginForm.tsx` e `Login.tsx` passam a respeitar `location.state.from` (seja como string ou objeto `Location`) com navegação `{ replace: true }`, `Home.tsx` passa a enviar a rota do produto selecionado (`/produtos/${product.id}`) ao adicionar item sem autenticação, e `RegisterForm.tsx` e `Register.tsx` preservam o estado e suportam retorno à rota de origem no cadastro.
 - **VER-113 (bug, frontend, Revisão):** campo de mensagem do chat ficava oculto pelo teclado virtual na orientação horizontal do celular (CT-20). Corrigido na branch `fix/VER-113-campo-mensagem-teclado-horizontal` com hook `useVisualViewport`, variante Tailwind `@custom-variant short-landscape`, chat fullscreen em telas baixas e botões com área de toque mínima de 44 px (RNF-10), sem regressões em desktop ou telas verticais.
 - **VER-108 (bug, backend, A fazer):** os endpoints de chat expõem o hash da senha, o CPF, o e-mail e o telefone do outro participante da conversa. Precisa ser corrigido antes de o chat ser considerado concluído (VER-58).

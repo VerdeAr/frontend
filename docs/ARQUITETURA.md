@@ -246,6 +246,7 @@ Cada card de pedido leva à página `/vendedor/pedidos/:id` (`GET /vendedor/pedi
 5. **Type safety:** `any` é proibido. O `tsconfig.app.json` ativa `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` e `erasableSyntaxOnly` (sem `enum` ou `namespace`; use uniões de strings).
 6. **Qualidade:** `npm run check` (`tsc -b` + Biome com `--error-on-warnings`) e `npm test` (Vitest + Testing Library) devem passar antes de abrir PR. Mudanças no fluxo de compra também passam pelo `npm run test:e2e` (Playwright). `npm run format` corrige o estilo.
 7. **Idioma:** textos de interface, comentários e rotas em português do Brasil.
+8. **Estabilidade visual (RNF-25, VER-118):** o texto usa `"Roboto Variable", "Roboto Fallback", sans-serif`. A "Roboto Fallback" (em `index.css`) é a Arial com `size-adjust` e métricas ajustadas para ocupar o mesmo espaço da Roboto enquanto a fonte web carrega; se trocar a fonte, recalibre essa face. Imagens fora de caixas de proporção fixa levam `width` e `height` intrínsecos. Durante o carregamento de um loader, mantenha montados os blocos que já ocupam espaço (contador, paginação), escondendo com `invisible` ou desativando, em vez de desmontá-los.
 
 ---
 
