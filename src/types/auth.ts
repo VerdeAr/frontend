@@ -56,10 +56,6 @@ export interface UpdatePasswordData {
 	confirm_password: string;
 }
 
-export interface UpdateShippingData {
-	fixed_shipping_rate: number;
-}
-
 export interface ForgotPasswordData {
 	email: string;
 }
@@ -77,3 +73,16 @@ export interface ResetPasswordData {
 export interface ResetPasswordResponse {
 	message: string;
 }
+export type UpdateShippingData =
+	| {
+			fixed_shipping_rate: number;
+			latitude: null;
+			longitude: null;
+	  }
+	| {
+			shipping_base_fee: number;
+			shipping_price_per_km: number;
+			max_delivery_radius_km: number | null;
+			latitude: number;
+			longitude: number;
+	  };

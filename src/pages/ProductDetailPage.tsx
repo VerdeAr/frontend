@@ -205,6 +205,7 @@ export default function ProductDetailPage() {
 
 					{/* Simulador de Frete com Produtor */}
 					<ProductShippingSimulator
+						sellerId={product.seller_id}
 						sellerFixedShippingRate={product.seller?.user?.fixed_shipping_rate}
 						neighborhoods={neighborhoods}
 					/>

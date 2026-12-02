@@ -77,7 +77,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RF-33 | O carrinho aceita produtos de vendedores diferentes. | B | Implementado | VER-40 |
 | RF-34 | O cliente escolhe **Entrega** ou **Retirada** e a forma de pagamento (Cartão, PIX, Dinheiro ou Boleto). | B, F | Implementado | VER-40 |
 | RF-35 | O frete soma a taxa fixa de cada vendedor presente no carrinho, só na modalidade Entrega; em Retirada é R$ 0,00. | B, F | Implementado | VER-40 |
-| RF-36 | O frete passa a ser calculado pela distância de condução (taxa base + km × preço por km), exibido no carrinho, no checkout e no simulador da página do produto, com mapa da rota. | B, F | Planejado | VER-90 |
+| RF-36 | O frete é calculado pelo backend com base na distância de condução (VER-91), exibido no carrinho, checkout e simulador da PDP sem recálculo local, com mapa da rota interativo (Leaflet) carregado sob demanda. | B, F | Implementado (B concluído na VER-91, F em revisão na VER-92) | VER-90 |
 
 ### 2.5 Checkout e pedidos do cliente
 
@@ -158,7 +158,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RNF-20 | Implantação | O schema do banco evolui apenas por migrations versionadas. | Implementado |
 | RNF-21 | Observabilidade | Cada requisição HTTP é registrada com método, URL, status e duração. | Implementado |
 | RNF-22 | Idioma | Interface, mensagens de erro, comentários e documentação em português do Brasil. | Implementado |
-| RNF-23 | Custo | Serviços externos devem caber nas cotas gratuitas: Resend (3.000 e-mails/mês), Cloudflare R2 (10 GB), ViaCEP, OpenRouteService e OpenStreetMap. | Planejado |
+| RNF-23 | Custo | Serviços externos devem caber nas cotas gratuitas: Resend (3.000 e-mails/mês), Cloudflare R2 (10 GB), ViaCEP, OpenRouteService (consumido estritamente pelo backend, sem credenciais no cliente) e OpenStreetMap. | Em andamento |
 | RNF-24 | Observabilidade | A API expõe `GET /health` e `GET /ready` (este confere o banco). A disponibilidade da aplicação e da API de cada ambiente é verificada a cada 15 minutos por um workflow agendado, que falha e notifica quando algo está fora do ar. | Implementado (VER-98, VER-102 e VER-105) |
 
 ---

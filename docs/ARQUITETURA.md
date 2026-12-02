@@ -45,6 +45,7 @@ Essas rotas inexistentes caem em uma página de erro padrão do React Router at�
 | HTTP | Axios com `withCredentials: true` (sessão por cookie HTTP-Only) |
 | Documentos | `cpf-cnpj-validator` |
 | Datas | `date-fns` |
+| Mapas e Rotas | Leaflet.js, `react-leaflet`, OpenStreetMap e OpenRouteService API |
 | Qualidade | Biome |
 | Testes | Vitest + Testing Library (unidade e componentes) e Playwright (E2E) |
 | Git hooks | Husky + Commitlint |
@@ -89,6 +90,7 @@ src/
 │   ├── cart/           # CartItemList, CartItemRow, CartSummary, DeliverySelector, CartBadge
 │   ├── catalog/        # ProductGrid, ProductCard, CategorySelector, SearchBar, HeroBannerCarousel
 │   ├── checkout/       # CheckoutSummaryCard, DeliveryAddressCard, PaymentMethodSelector, OrderItemsList
+│   ├── common/         # Componentes compartilhados (DeliveryRouteMap)
 │   ├── layout/         # RootLayout, Header, Footer e RootErrorBoundary
 │   ├── orders/         # SaleStatusBadge, OrderDetailHeader, OrderStatusTimeline, OrderQuickActions, OrderCustomerCard, SellerOrderItemsList, OrderAdjustmentDialog
 │   ├── pdp/            # ProductGallery, ProductHeaderInfo, ProductSellerCard, ProductShippingSimulator, ProductActionsBar
@@ -153,7 +155,7 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - `ProductHeaderInfo` mostra `average_rating` e `review_count` vindos da API; sem avaliações, exibe "Novo" e "Ainda sem avaliações".
 - `ProductActionsBar` tem o seletor de quantidade (de 1 até o estoque) e o botão de adicionar à sacola. Sem login, o visitante é enviado ao `/login` e volta para o produto depois.
 - `ProductSellerCard` mostra o nome da fazenda, o responsável e a descrição do produtor, com texto padrão quando faltam dados.
-- `ProductShippingSimulator` é **informativo**: mostra a taxa fixa do produtor (ou uma estimativa de R$ 10,00 se o produtor não tiver taxa) e "Retirada: Grátis". O bairro escolhido não altera o valor, e o frete real é sempre o calculado pela API no carrinho.
+- `ProductShippingSimulator`: permite simular o frete na PDP por CEP (com máscara `00000-000`) informando o `seller_id` do produtor, chamando `POST /frete/calcular-rota` (`frete.service.ts`). O valor exibido corresponde ao cálculo da API para entrega (`shipping_cost`, suportando frete fixo ou frete dinâmico por km) ou "Retirada na Propriedade Rural: Grátis". Trata erros da API como 422 (exibindo a mensagem real devolvida pelo backend), alerta de fora do raio (`FORA_DO_RAIO`) e indisponibilidade com retry. Exibe o trajeto no mapa Leaflet sob demanda apenas quando há traçado de rota (`route`).
 
 ---
 
@@ -172,7 +174,7 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - Subtotal, frete e total vêm calculados pela API; o frontend só exibe.
 
 ### Camada de serviços
-`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `neighborhood`, `sale`, `seller-products` e `upload`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas ou uploads binários para terceiros (como a consulta ao ViaCEP em `cep.service.ts` e o upload binário direto para a Cloudflare R2 em `upload.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação (evitando que cabeçalhos ou cookies desnecessários invalidem a assinatura SigV4 de Presigned URLs do S3/R2).
+`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `frete` (`frete.service.ts` para cálculo de rotas e coordenadas GeoJSON via backend), `neighborhood`, `sale`, `seller-products` e `upload`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas ou uploads binários para terceiros (como a consulta ao ViaCEP em `cep.service.ts` e o upload binário direto para a Cloudflare R2 em `upload.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação (evitando que cabeçalhos ou cookies desnecessários invalidem a assinatura SigV4 de Presigned URLs do S3/R2).
 
 ### Cliente HTTP (`lib/api.ts`)
 - `baseURL` vem de `VITE_API_BASEURL`; se vazia, usa `http://localhost:3000`. Timeout de 15 s.
@@ -216,7 +218,7 @@ sequenceDiagram
 Antes de finalizar uma **Entrega**, o checkout exige endereço cadastrado no perfil do cliente. A forma de pagamento padrão sugerida é PIX.
 
 ### Gestão do vendedor
-Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define o frete fixo (`/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header. O contador soma os pedidos Recebidos e Em preparação.
+Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define a modalidade de frete (fixo ou calculado por distância com marcação da propriedade rural no mapa em `/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header. O contador soma os pedidos Recebidos e Em preparação.
 
 ### Workflow do pedido e ajuste com consentimento (VER-94)
 
@@ -254,9 +256,9 @@ Cada card de pedido leva à página `/vendedor/pedidos/:id` (`GET /vendedor/pedi
 - **O E2E depende da `main` do backend.** O job E2E do CI baixa o repositório do backend e sobe a API real; uma mudança incompatível lá pode quebrar o E2E do frontend. A versão pode ser fixada com a variável `E2E_BACKEND_REF` (ver [CICD.md](CICD.md)).
 - **O `POST /vendas/checkout` devolve a entidade crua da venda** (pagamento como objeto, itens sem `product_name`), diferente do `GET /vendas/:id`. Por isso a tela de pedido confirmado busca o pedido pelo ID em vez de usar a resposta do checkout. Corrigir na origem é tarefa do backend.
 - **Rotas órfãs:** `/produtos/busca` é linkada na busca mobile do Header, mas não existe e hoje cai na página 404; ainda não há tarefa associada.
-- **Simulador de frete da PDP:** o valor exibido é uma estimativa e pode diferir do frete do carrinho, que soma a taxa de cada produtor.
+- **Cálculo de frete e rotas:** o frontend não realiza cálculos matemáticos de distância/frete nem armazena credenciais do OpenRouteService (ORS) ou coordenadas de produtores. Todos os valores de frete (`shipping`, `shipping_details` com `shipping_cost`, `distance_km`, `duration_min`, `within_radius`, `origin` e `route`), totais e polilinhas GeoJSON vêm exclusivamente da API (`GET /carrinho` e `POST /frete/calcular-rota`). Carrinho e checkout não chamam o endpoint de calcular rota desnecessariamente; consomem os dados já calculados e presentes em `shipping_details`. O mapa Leaflet é carregado sob demanda via `React.lazy` (`DeliveryRouteMap`) e só é renderizado quando há rota traçada (frete fixo não exibe o mapa). Em modalidade Entrega, o carrinho e o checkout bloqueiam a finalização quando `shipping_status !== "OK"`.
 - **Sem refresh token** (ver seção 6).
-- **Mapa da rota de entrega:** o detalhe do pedido do vendedor mostra só o endereço em texto; o mapa entra com a VER-92 (Leaflet), ainda fora do `main`.
+- **Mapa da rota de entrega:** disponível no carrinho, checkout e simulador da PDP via `DeliveryRouteMap` quando a rota estiver presente nos detalhes de frete; o detalhe do pedido do vendedor integrará o componente na etapa de fechamento da VER-92.
 - **Hooks customizados:** a pasta `src/hooks/` abriga hooks compartilhados de infraestrutura visual e reatividade (como `useVisualViewport` para teclado virtual e redimensionamento no mobile).
 
 ---

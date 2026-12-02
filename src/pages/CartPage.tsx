@@ -1,4 +1,12 @@
-import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import {
+	AlertCircle,
+	ArrowLeft,
+	Loader2,
+	MapPin,
+	Navigation,
+	RefreshCw,
+	Store,
+} from "lucide-react";
 import {
 	Link,
 	useLoaderData,
@@ -6,7 +14,10 @@ import {
 	useRevalidator,
 } from "react-router";
 import { CartItemList, CartSummary, DeliverySelector } from "@/components/cart";
+import { DeliveryRouteMap } from "@/components/common";
 import { Button } from "@/components/ui/button";
+import { formatBRL } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 import type { CartLoaderData } from "@/router/loaders";
 import {
 	selectCartItemCount,
@@ -15,6 +26,7 @@ import {
 	selectCartSubtotal,
 	selectCartTotal,
 	selectDeliveryType,
+	useAuthStore,
 	useCartStore,
 } from "@/stores";
 
@@ -22,7 +34,9 @@ export default function CartPage() {
 	const { error } = useLoaderData<CartLoaderData>();
 	const navigation = useNavigation();
 	const revalidator = useRevalidator();
+	const user = useAuthStore((state) => state.user);
 
+	const cart = useCartStore((state) => state.cart);
 	const items = useCartStore(selectCartItems);
 	const itemCount = useCartStore(selectCartItemCount);
 	const subtotal = useCartStore(selectCartSubtotal);
@@ -36,6 +50,45 @@ export default function CartPage() {
 	const setDeliveryType = useCartStore((state) => state.setDeliveryType);
 
 	const isLoading = navigation.state === "loading";
+
+	const hasAddress = Boolean(
+		user?.address?.trim() ||
+			user?.street?.trim() ||
+			user?.zip_code?.trim() ||
+			user?.cep?.trim(),
+	);
+
+	// Bloqueio de Entrega: qualquer shipping_status diferente de OK, ausência de endereço ou erro
+	const isOutOfRange =
+		deliveryType === "ENTREGA" &&
+		(cart?.shipping_status === "FORA_DO_RAIO" ||
+			cart?.shipping_status === "OUT_OF_RANGE");
+
+	const isUnavailable =
+		deliveryType === "ENTREGA" &&
+		(cart?.shipping_status === "INDISPONIVEL" ||
+			cart?.shipping_status === "UNAVAILABLE");
+
+	const isDeliveryBlocked =
+		deliveryType === "ENTREGA" &&
+		(!hasAddress ||
+			(Boolean(cart?.shipping_status) && cart?.shipping_status !== "OK"));
+
+	const blockReason = !hasAddress
+		? "Endereço de entrega necessário. Cadastre seu endereço no perfil para prosseguir."
+		: isOutOfRange
+			? cart?.shipping_message ||
+				"Seu endereço está fora do raio de entrega dos produtores deste pedido. Escolha 'Retirada no Local' para concluir seu pedido."
+			: isUnavailable
+				? cart?.shipping_message ||
+					"Entrega temporariamente indisponível para este destino. Sugerimos selecionar 'Retirada no Local'."
+				: cart?.shipping_message ||
+					"Entrega indisponível para o endereço informado. Escolha 'Retirada no Local' para prosseguir.";
+
+	// Rota traçada calculada pela API nos detalhes de frete
+	const detailWithRoute = cart?.shipping_details?.find((detail) =>
+		Boolean(detail.route),
+	);
 
 	const handleClearCart = async () => {
 		if (window.confirm("Deseja realmente esvaziar todo o seu carrinho?")) {
@@ -134,6 +187,142 @@ export default function CartPage() {
 									isUpdating={isUpdating}
 								/>
 
+								{/* Detalhamento do Frete por Vendedor (quando múltiplos vendedores) */}
+								{deliveryType === "ENTREGA" &&
+									cart?.shipping_details &&
+									cart.shipping_details.length > 1 && (
+										<div className="rounded-2xl border border-border/60 bg-muted/20 p-4 flex flex-col gap-2 text-xs">
+											<span className="font-semibold text-foreground">
+												Frete por produtor:
+											</span>
+											{cart.shipping_details.map((detail) => (
+												<div
+													key={detail.seller_id}
+													className="flex items-center justify-between text-muted-foreground"
+												>
+													<span className="truncate pr-2">
+														{detail.farm_name ||
+															detail.seller_name ||
+															"Produtor rural"}
+														{detail.distance_km
+															? ` (${detail.distance_km} km)`
+															: ""}
+													</span>
+													<span className="font-medium text-foreground shrink-0">
+														{formatBRL(
+															detail.shipping_cost ?? detail.shipping_fee ?? 0,
+														)}
+													</span>
+												</div>
+											))}
+										</div>
+									)}
+
+								{/* Alerta de ausência de endereço cadastrado */}
+								{deliveryType === "ENTREGA" && !hasAddress && (
+									<div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs flex flex-col gap-2 text-amber-800 dark:text-amber-200">
+										<div className="flex items-center gap-2 font-semibold">
+											<MapPin className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+											<span>Endereço de entrega necessário</span>
+										</div>
+										<p className="text-[11px] leading-relaxed">
+											Para calcular a entrega em domicílio, você precisa ter um
+											endereço cadastrado no seu perfil.
+										</p>
+										<Link
+											to="/minha-conta?aba=profile"
+											className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 text-xs pt-0.5"
+										>
+											Cadastrar endereço agora
+										</Link>
+									</div>
+								)}
+
+								{/* Alerta de entrega bloqueada (fora do raio ou indisponível) com sugestão de retirada */}
+								{deliveryType === "ENTREGA" &&
+									hasAddress &&
+									isDeliveryBlocked && (
+										<div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs flex flex-col gap-2.5 text-destructive dark:text-destructive">
+											<div className="flex items-center gap-2 font-semibold">
+												<AlertCircle className="size-4 shrink-0" />
+												<span>Entrega em domicílio indisponível</span>
+											</div>
+											<p className="text-[11px] leading-relaxed">
+												{blockReason}
+											</p>
+											<div className="flex flex-wrap items-center gap-2 mt-1">
+												{isUnavailable && (
+													<Button
+														type="button"
+														variant="outline"
+														onClick={() => revalidator.revalidate()}
+														disabled={revalidator.state === "loading"}
+														className="h-10 text-xs font-semibold gap-2 border-destructive/30 hover:bg-destructive/15"
+													>
+														<RefreshCw
+															className={cn(
+																"size-3.5",
+																revalidator.state === "loading" &&
+																	"animate-spin",
+															)}
+														/>
+														<span>
+															{revalidator.state === "loading"
+																? "Recalculando..."
+																: "Tentar novamente"}
+														</span>
+													</Button>
+												)}
+												<Button
+													type="button"
+													variant="outline"
+													onClick={() => setDeliveryType("RETIRADA")}
+													className="h-10 text-xs font-semibold gap-2 border-destructive/30 hover:bg-destructive/15"
+												>
+													<Store className="size-3.5" />
+													<span>Mudar para Retirada no Local</span>
+												</Button>
+											</div>
+										</div>
+									)}
+
+								{/* Rota e Mapa Interativo (exibido apenas quando houver rota em shipping_details) */}
+								{deliveryType === "ENTREGA" &&
+									hasAddress &&
+									!isDeliveryBlocked &&
+									detailWithRoute?.route && (
+										<div className="rounded-3xl border border-emerald-600/25 bg-card p-4 sm:p-5 shadow-xs flex flex-col gap-3 animate-in fade-in duration-300">
+											<div className="flex items-center justify-between">
+												<div className="flex items-center gap-2">
+													<div className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+														<Navigation className="size-4" />
+													</div>
+													<div>
+														<h3 className="text-xs sm:text-sm font-bold text-foreground">
+															Trajeto da Entrega
+														</h3>
+														<p className="text-[11px] text-muted-foreground">
+															{detailWithRoute.distance_km
+																? `${detailWithRoute.distance_km} km até você`
+																: "Rota calculada pelo produtor"}
+														</p>
+													</div>
+												</div>
+												<span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+													{formatBRL(shipping)}
+												</span>
+											</div>
+
+											<DeliveryRouteMap
+												route={detailWithRoute.route}
+												origin={detailWithRoute.origin}
+												distanceKm={detailWithRoute.distance_km}
+												durationMinutes={detailWithRoute.duration_min}
+												className="h-48 sm:h-56 rounded-xl"
+											/>
+										</div>
+									)}
+
 								<CartSummary
 									subtotal={subtotal}
 									shipping={shipping}
@@ -141,6 +330,8 @@ export default function CartPage() {
 									deliveryType={deliveryType}
 									itemCount={itemCount}
 									isUpdating={isUpdating}
+									isBlocked={isDeliveryBlocked}
+									blockReason={blockReason}
 								/>
 							</div>
 						)}

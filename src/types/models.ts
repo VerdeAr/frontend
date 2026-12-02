@@ -58,6 +58,12 @@ export interface Seller {
 	description?: string | null;
 	cnpj?: string | null;
 	farm_name?: string | null;
+	fixed_shipping_rate?: number | string | null;
+	shipping_base_fee?: number | string | null;
+	shipping_price_per_km?: number | string | null;
+	max_delivery_radius_km?: number | string | null;
+	latitude?: number | string | null;
+	longitude?: number | string | null;
 	user?: Partial<User> | null;
 	created_at?: string;
 	updated_at?: string;
@@ -93,6 +99,11 @@ export interface User {
 	role: UserRole;
 	is_active: boolean;
 	fixed_shipping_rate?: number | null;
+	shipping_base_fee?: number | string | null;
+	shipping_price_per_km?: number | string | null;
+	max_delivery_radius_km?: number | string | null;
+	latitude?: number | string | null;
+	longitude?: number | string | null;
 	last_seen?: string | null;
 	seller?: Seller | null;
 	created_at?: string;
