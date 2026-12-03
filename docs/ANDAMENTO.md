@@ -76,6 +76,7 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 | VER-55 — `errorElement` geral e 404 | A fazer (a tarefa; o frontend já foi entregue) | VER-56 **Revisão** (branch `feat/VER-56-error-boundary-pagina-404`, ainda sem merge) | — | VER-57 A fazer |
 | VER-86 — Imagens na Cloudflare R2 | Fazendo | VER-88 **Revisão** (branch `feat/VER-88-upload-imagens-r2`, upload direto com presigned URL e `ImageUploadDropzone`) | VER-87 A fazer | VER-89 A fazer |
 | VER-119 — Recuperação de senha por e-mail | Fazendo | VER-121 **Revisão** (link no login, páginas `/esqueci-senha` e `/redefinir-senha`, schemas, forms e testes) | VER-120 Fazendo | VER-122 A fazer |
+| VER-48 — Subcomponentização e reutilizações no frontend | Fazendo | VER-49 **Revisão** (branch `refactor/VER-48-frontend-common-components`, componentes `PaginationControls`, `QuantitySelector`, `EmptyState`, `AccountTabsNav` e unificação de `ConfirmDialog`) | — | VER-50 A fazer |
 
 ---
 
@@ -83,7 +84,6 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 
 | Tarefa | Frontend previsto |
 |---|---|
-| VER-48 — Subcomponentização e reutilizações | VER-49: subcomponentização e reutilizações profundas. |
 | VER-70 — Perfil público do produtor | VER-72: `ProducerProfilePage`, vitrine do produtor e rota pública `/vendedores/:id`. |
 | VER-82 — E-mails transacionais com Resend | VER-84: avisos e feedbacks visuais dos e-mails disparados. |
 
@@ -116,7 +116,7 @@ Quando as tarefas abaixo forem entregues, revise estas partes de `ARQUITETURA.md
 | VER-86 | Upload de imagens direto no Cloudflare R2 via Presigned URLs (`ImageUploadDropzone` e `upload.service.ts` em `ProductFormDialog`). Entregue no frontend pela VER-88. |
 | VER-90 | Mapa com Leaflet, nova dependência e nova regra de exibição do frete. |
 | VER-94 | A VER-96 já documentou a página de detalhe, o workflow e o ajuste em `ARQUITETURA.md` e o RF-52 a RF-56 em `REQUISITOS.md`. Depois da QA (VER-97), confirmar os estados; quando a VER-92 entrar, trocar o endereço pelo mapa no detalhe e fechar o RF-54. |
-| VER-48 | Nova organização de componentes. Atualizar a estrutura de pastas. |
+| VER-48 | A VER-49 já documentou `src/components/common/` e `AccountTabsNav` em `ARQUITETURA.md` e atualizou o RF-81 e o RNF-11 em `REQUISITOS.md`. Depois da QA (VER-50), retirar o "QA pendente". |
 
 ---
 

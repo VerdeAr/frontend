@@ -85,12 +85,12 @@ src/
 ├── main.tsx            # Entrada: StrictMode e RouterProvider
 ├── index.css           # Tailwind e tokens de tema
 ├── components/
-│   ├── account/        # Dados cadastrais, senha, frete do vendedor e histórico de compras
+│   ├── account/        # AccountTabsNav, dados cadastrais, senha, frete do vendedor e histórico de compras
 │   ├── auth/           # LoginForm, RegisterForm, ForgotPasswordForm, ResetPasswordForm, ProtectedRoute e RoleRoute
 │   ├── cart/           # CartItemList, CartItemRow, CartSummary, DeliverySelector, CartBadge
 │   ├── catalog/        # ProductGrid, ProductCard, CategorySelector, SearchBar, HeroBannerCarousel
 │   ├── checkout/       # CheckoutSummaryCard, DeliveryAddressCard, PaymentMethodSelector, OrderItemsList
-│   ├── common/         # Componentes compartilhados (DeliveryRouteMap)
+│   ├── common/         # Componentes compartilhados (PaginationControls, QuantitySelector, EmptyState, DeliveryRouteMap e reexportação de ConfirmDialog)
 │   ├── layout/         # RootLayout, Header, Footer e RootErrorBoundary
 │   ├── orders/         # SaleStatusBadge, OrderDetailHeader, OrderStatusTimeline, OrderQuickActions, OrderCustomerCard, SellerOrderItemsList, OrderAdjustmentDialog
 │   ├── pdp/            # ProductGallery, ProductHeaderInfo, ProductSellerCard, ProductShippingSimulator, ProductActionsBar
