@@ -119,6 +119,8 @@ export interface ProductDetailLoaderData {
 	product: Product | null;
 	neighborhoods: Neighborhood[];
 	error: string | null;
+	/** Código HTTP do erro (404, 500...) ou null em falha de rede, para distinguir 404 de erro de conexão. */
+	errorStatus: number | null;
 }
 
 export async function productDetailLoader({
@@ -131,6 +133,7 @@ export async function productDetailLoader({
 			product: null,
 			neighborhoods: [],
 			error: "Identificador do produto não informado.",
+			errorStatus: 404,
 		};
 	}
 
@@ -144,14 +147,28 @@ export async function productDetailLoader({
 			product,
 			neighborhoods,
 			error: null,
+			errorStatus: null,
 		};
 	} catch (err) {
 		console.error("Erro ao carregar detalhes do produto:", err);
+		const status = getApiErrorStatus(err);
+
+		if (status === 404) {
+			return {
+				product: null,
+				neighborhoods: [],
+				error:
+					"Não foi possível encontrar as informações deste produto. Ele pode estar indisponível ou ter sido removido.",
+				errorStatus: 404,
+			};
+		}
+
 		return {
 			product: null,
 			neighborhoods: [],
 			error:
-				"Não foi possível encontrar as informações deste produto. Ele pode estar indisponível ou ter sido removido.",
+				"Não foi possível carregar as informações do produto no momento. Verifique sua conexão e tente novamente.",
+			errorStatus: status,
 		};
 	}
 }
