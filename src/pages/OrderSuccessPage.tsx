@@ -3,6 +3,7 @@ import {
 	CheckCircle2,
 	Clock,
 	Loader2,
+	Mail,
 	ShoppingBag,
 } from "lucide-react";
 import { Link, useLoaderData, useLocation, useNavigation } from "react-router";
@@ -16,13 +17,20 @@ import { cn } from "@/lib/utils";
 import type { OrderSuccessLoaderData } from "@/router/loaders";
 import type { SaleResponse } from "@/types";
 
+interface OrderSuccessLocationState {
+	sale?: SaleResponse;
+	fromCheckout?: boolean;
+}
+
 export default function OrderSuccessPage() {
 	const location = useLocation();
 	const navigation = useNavigation();
 	const { sale: loaderSale, error: loaderError } =
 		useLoaderData<OrderSuccessLoaderData>();
 
-	const stateSale = location.state?.sale as SaleResponse | undefined;
+	const locationState = location.state as OrderSuccessLocationState | null;
+	const stateSale = locationState?.sale;
+	const showEmailNotice = Boolean(locationState?.fromCheckout || stateSale);
 	const sale = stateSale || loaderSale;
 	const error = !sale
 		? loaderError ||
@@ -89,6 +97,28 @@ export default function OrderSuccessPage() {
 							notificados para separar seus produtos frescos.
 						</p>
 					</div>
+
+					{showEmailNotice && (
+						<div
+							role="status"
+							className="mt-1 flex w-full max-w-xl items-start gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-left text-xs sm:text-sm text-emerald-900 dark:text-emerald-100"
+						>
+							<Mail
+								className="mt-0.5 size-4.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+								aria-hidden="true"
+							/>
+							<div className="min-w-0 flex-1 space-y-0.5">
+								<p className="font-medium leading-snug">
+									Enviamos um resumo detalhado deste pedido para o seu e-mail
+									cadastrado.
+								</p>
+								<p className="text-xs text-emerald-800/80 dark:text-emerald-200/80">
+									Caso não encontre na caixa de entrada, confira também a pasta
+									de spam ou lixo eletrônico.
+								</p>
+							</div>
+						</div>
+					)}
 
 					{/* Metadata bar */}
 					<div className="flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground pt-1">

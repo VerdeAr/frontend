@@ -13,10 +13,13 @@ interface AuthState {
 	user: User | null;
 	isAuthenticated: boolean;
 	isLoading: boolean;
+	/** In-memory notice shown once after successful registration; never persisted. */
+	welcomeEmailNotice: string | null;
 	setAuth: (user: User) => void;
 	clearAuth: () => void;
 	setUser: (user: User) => void;
 	setLoading: (isLoading: boolean) => void;
+	dismissWelcomeEmailNotice: () => void;
 	login: (credentials: LoginCredentials) => Promise<AuthResponse>;
 	register: (data: RegisterData) => Promise<AuthResponse>;
 	logout: () => Promise<void>;
@@ -30,6 +33,7 @@ export const useAuthStore = create<AuthState>()(
 			user: null,
 			isAuthenticated: false,
 			isLoading: true,
+			welcomeEmailNotice: null,
 
 			setAuth: (user) => {
 				set({
@@ -44,6 +48,7 @@ export const useAuthStore = create<AuthState>()(
 					user: null,
 					isAuthenticated: false,
 					isLoading: false,
+					welcomeEmailNotice: null,
 				});
 			},
 
@@ -55,8 +60,10 @@ export const useAuthStore = create<AuthState>()(
 
 			setLoading: (isLoading) => set({ isLoading }),
 
+			dismissWelcomeEmailNotice: () => set({ welcomeEmailNotice: null }),
+
 			login: async (credentials) => {
-				set({ isLoading: true });
+				set({ isLoading: true, welcomeEmailNotice: null });
 				try {
 					const data = await authService.login(credentials);
 					get().setAuth(data.user);
@@ -68,13 +75,18 @@ export const useAuthStore = create<AuthState>()(
 			},
 
 			register: async (registerData) => {
-				set({ isLoading: true });
+				set({ isLoading: true, welcomeEmailNotice: null });
 				try {
 					const data = await authService.register(registerData);
-					get().setAuth(data.user);
+					set({
+						user: data.user,
+						isAuthenticated: true,
+						isLoading: false,
+						welcomeEmailNotice: data.user.email || registerData.email,
+					});
 					return data;
 				} catch (error) {
-					set({ isLoading: false });
+					set({ isLoading: false, welcomeEmailNotice: null });
 					throw error;
 				}
 			},
