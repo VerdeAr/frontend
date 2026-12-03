@@ -1,7 +1,8 @@
-import { Loader2, MessageCircle, Store } from "lucide-react";
+import { ChevronRight, Loader2, MessageCircle, Store } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { StarRatingDisplay } from "@/components/reviews";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { reviewService } from "@/services/review.service";
 import type { FormattedReviewItem, Seller } from "@/types";
@@ -92,28 +93,43 @@ export function ProductSellerCard({
 				{description}
 			</p>
 
-			{onContactSeller && (
-				<div className="flex flex-col gap-1.5">
-					<Button
-						variant="outline"
-						onClick={onContactSeller}
-						disabled={isContacting}
-						className="h-11 w-full gap-2 rounded-xl text-sm font-semibold"
-					>
-						{isContacting ? (
-							<Loader2 className="size-4 animate-spin" />
-						) : (
-							<MessageCircle className="size-4" />
+			<div className="flex flex-col gap-2">
+				{seller?.id && (
+					<Link
+						to={`/vendedores/${seller.id}`}
+						className={cn(
+							buttonVariants({ variant: "secondary" }),
+							"h-11 w-full gap-2 rounded-xl text-sm font-semibold",
 						)}
-						Conversar com o produtor
-					</Button>
-					{contactError && (
-						<p role="alert" className="text-xs text-destructive">
-							{contactError}
-						</p>
-					)}
-				</div>
-			)}
+					>
+						<span>Ver perfil do produtor</span>
+						<ChevronRight className="size-4" aria-hidden="true" />
+					</Link>
+				)}
+
+				{onContactSeller && (
+					<div className="flex flex-col gap-1.5">
+						<Button
+							variant="outline"
+							onClick={onContactSeller}
+							disabled={isContacting}
+							className="h-11 w-full gap-2 rounded-xl text-sm font-semibold"
+						>
+							{isContacting ? (
+								<Loader2 className="size-4 animate-spin" />
+							) : (
+								<MessageCircle className="size-4" />
+							)}
+							Conversar com o produtor
+						</Button>
+						{contactError && (
+							<p role="alert" className="text-xs text-destructive">
+								{contactError}
+							</p>
+						)}
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }

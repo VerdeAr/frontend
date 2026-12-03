@@ -12,6 +12,7 @@ import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import NotFoundPage from "@/pages/NotFoundPage";
 import OrderSuccessPage from "@/pages/OrderSuccessPage";
+import ProducerProfilePage from "@/pages/ProducerProfilePage";
 import ProductDetailPage from "@/pages/ProductDetailPage";
 import Register from "@/pages/Register";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
@@ -21,6 +22,7 @@ import {
 	checkoutLoader,
 	homeLoader,
 	orderSuccessLoader,
+	producerProfileLoader,
 	productDetailLoader,
 	sellerOrderDetailLoader,
 } from "./loaders";
@@ -56,6 +58,11 @@ export const router = createBrowserRouter([
 				path: "produtos/:id",
 				element: <ProductDetailPage />,
 				loader: productDetailLoader,
+			},
+			{
+				path: "vendedores/:id",
+				element: <ProducerProfilePage />,
+				loader: producerProfileLoader,
 			},
 			{
 				element: <ProtectedRoute />,

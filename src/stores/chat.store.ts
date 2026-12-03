@@ -6,6 +6,7 @@ import type {
 	ChatConnectionStatus,
 	ChatMessagePayload,
 	Message,
+	StartChatPayload,
 } from "@/types";
 import { useAuthStore } from "./auth.store";
 
@@ -36,7 +37,7 @@ interface ChatState {
 	fetchMessages: (chatId: string) => Promise<void>;
 	syncMessages: (chatId: string) => Promise<void>;
 	resyncLoadedChats: () => Promise<void>;
-	startChat: (productId: string) => Promise<Chat>;
+	startChat: (target: string | StartChatPayload) => Promise<Chat>;
 	sendMessage: (chatId: string, content: string) => Promise<void>;
 	markAsRead: (chatId: string) => Promise<void>;
 
@@ -227,8 +228,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
 		}
 	},
 
-	startChat: async (productId) => {
-		const chat = await chatService.startChat({ product_id: productId });
+	startChat: async (target) => {
+		const payload: StartChatPayload =
+			typeof target === "string" ? { product_id: target } : target;
+		const chat = await chatService.startChat(payload);
 		set((state) => ({
 			chats: state.chats.some((c) => c.id === chat.id)
 				? state.chats
