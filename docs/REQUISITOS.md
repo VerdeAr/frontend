@@ -127,7 +127,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | ID | Requisito | Camada | Estado | Ref. |
 |---|---|:-:|---|---|
 | RF-80 | Falhas de rota, de carregamento ou de API mostram uma tela de erro amigável, e rotas inexistentes mostram uma página 404; nunca uma tela em branco. | F | Implementado (QA pendente, VER-57) | VER-53, VER-55 |
-| RF-81 | Componentes comuns (paginação, confirmação, seletor de quantidade, estado vazio e abas da conta) são centralizados e reutilizados. | F | Planejado | VER-48 |
+| RF-81 | Componentes comuns (paginação, confirmação, seletor de quantidade, estado vazio e abas da conta) são centralizados e reutilizados. | F | Implementado (QA pendente, VER-50) | VER-48, VER-49 |
 | RF-82 | Todas as páginas carregam dados por data loaders do React Router. | F | Implementado | VER-51, VER-53 |
 
 ---
@@ -146,7 +146,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RNF-08 | Integridade | O histórico de vendas é preservado: produtos vendidos não são apagados e o preço unitário é gravado no item. | Implementado |
 | RNF-09 | Confiabilidade | Erros inesperados retornam 500 sem expor detalhes internos. | Implementado |
 | RNF-10 | Usabilidade | A interface é mobile-first (a partir de 375 px), com áreas de toque de no mínimo 44 px. | Implementado |
-| RNF-11 | Usabilidade | Estados de carregamento (esqueletos), vazio e erro estão presentes nas telas principais. | Parcial (VER-55, VER-48) |
+| RNF-11 | Usabilidade | Estados de carregamento (esqueletos), vazio e erro estão presentes nas telas principais. | Implementado (QA pendente em VER-50 e VER-57) |
 | RNF-12 | Desempenho | Os dados da página são carregados em paralelo antes da exibição (data loaders), sem cascata de requisições. | Implementado (VER-51, VER-53) |
 | RNF-13 | Desempenho | Listagens são paginadas no servidor. | Implementado |
 | RNF-25 | Desempenho | As páginas públicas (Home e detalhe do produto) têm CLS (Cumulative Layout Shift) abaixo de 0,1 no carregamento e na navegação da vitrine, medido no Chrome com Slow 4G e cache desativado (CT-11). | Implementado (VER-118) |

@@ -7,6 +7,7 @@ import {
 	RefreshCw,
 	Store,
 } from "lucide-react";
+import { useState } from "react";
 import {
 	Link,
 	useLoaderData,
@@ -16,6 +17,7 @@ import {
 import { CartItemList, CartSummary, DeliverySelector } from "@/components/cart";
 import { DeliveryRouteMap } from "@/components/common";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatBRL } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { CartLoaderData } from "@/router/loaders";
@@ -90,10 +92,11 @@ export default function CartPage() {
 		Boolean(detail.route),
 	);
 
-	const handleClearCart = async () => {
-		if (window.confirm("Deseja realmente esvaziar todo o seu carrinho?")) {
-			await clearCart();
-		}
+	const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
+
+	const handleConfirmClearCart = async () => {
+		await clearCart();
+		setIsClearDialogOpen(false);
 	};
 
 	return (
@@ -172,7 +175,11 @@ export default function CartPage() {
 								items={items}
 								onUpdateQuantity={updateQuantity}
 								onRemoveItem={removeItem}
-								onClearCart={items.length > 0 ? handleClearCart : undefined}
+								onClearCart={
+									items.length > 0
+										? () => setIsClearDialogOpen(true)
+										: undefined
+								}
 								isUpdating={isUpdating}
 							/>
 						</div>
@@ -338,6 +345,18 @@ export default function CartPage() {
 					</div>
 				)}
 			</div>
+
+			<ConfirmDialog
+				open={isClearDialogOpen}
+				onOpenChange={setIsClearDialogOpen}
+				title="Esvaziar carrinho"
+				description="Deseja realmente esvaziar todo o seu carrinho? Todos os itens selecionados serão removidos."
+				confirmLabel="Esvaziar carrinho"
+				cancelLabel="Cancelar"
+				variant="destructive"
+				isLoading={isUpdating}
+				onConfirm={handleConfirmClearCart}
+			/>
 		</div>
 	);
 }

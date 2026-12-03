@@ -12,6 +12,8 @@ import {
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
+	type AccountTabItem,
+	AccountTabsNav,
 	CustomerPurchaseHistory,
 	PasswordChangeForm,
 	ProfileDataForm,
@@ -80,36 +82,36 @@ export default function AccountSettingsPage() {
 		}
 	};
 
-	const tabs = [
+	const tabs: AccountTabItem<AccountTab>[] = [
 		{
-			id: "profile" as AccountTab,
+			id: "profile",
 			label: "Dados Cadastrais",
 			icon: UserIcon,
 		},
 		{
-			id: "purchases" as AccountTab,
+			id: "purchases",
 			label: "Minhas Compras",
 			icon: ShoppingBag,
 		},
 		{
-			id: "security" as AccountTab,
+			id: "security",
 			label: "Segurança e Senha",
 			icon: Lock,
 		},
 		...(isSeller
 			? [
 					{
-						id: "orders" as AccountTab,
+						id: "orders" as const,
 						label: "Pedidos Recebidos",
 						icon: ClipboardList,
 					},
 					{
-						id: "products" as AccountTab,
+						id: "products" as const,
 						label: "Meus Produtos",
 						icon: Package,
 					},
 					{
-						id: "shipping" as AccountTab,
+						id: "shipping" as const,
 						label: "Frete e Entrega",
 						icon: Truck,
 					},
@@ -189,31 +191,18 @@ export default function AccountSettingsPage() {
 				</div>
 
 				{/* Tabs Navigation (Mobile Scrollable) */}
-				<div className="flex items-center gap-2 border-b border-border/60 pb-px overflow-x-auto no-scrollbar">
-					{tabs.map((tab) => {
-						const Icon = tab.icon;
-						const isActive = activeTab === tab.id;
-						return (
-							<button
-								key={tab.id}
-								type="button"
-								onClick={() => handleTabChange(tab.id)}
-								className={cn(
-									"h-11 px-4 flex items-center gap-2 text-sm font-medium border-b-2 transition-all select-none whitespace-nowrap -mb-px",
-									isActive
-										? "border-primary text-foreground font-semibold"
-										: "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
-								)}
-							>
-								<Icon className={cn("size-4", isActive && "text-primary")} />
-								<span>{tab.label}</span>
-							</button>
-						);
-					})}
-				</div>
+				<AccountTabsNav
+					tabs={tabs}
+					activeTab={activeTab}
+					onTabChange={handleTabChange}
+				/>
 
 				{/* Tab Content Panel (Decoupled Form Subcomponents) */}
-				<div className="bg-card/50 backdrop-blur-sm sm:border sm:border-border/60 sm:rounded-3xl sm:p-8 sm:shadow-xs">
+				<div
+					role="tabpanel"
+					aria-labelledby={`account-tab-${activeTab}`}
+					className="bg-card/50 backdrop-blur-sm sm:border sm:border-border/60 sm:rounded-3xl sm:p-8 sm:shadow-xs"
+				>
 					{activeTab === "profile" && <ProfileDataForm />}
 					{activeTab === "purchases" && <CustomerPurchaseHistory />}
 					{activeTab === "orders" && isSeller && <SellerOrdersManager />}

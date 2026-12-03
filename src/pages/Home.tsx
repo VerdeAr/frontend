@@ -1,8 +1,6 @@
 import {
 	AlertCircle,
 	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
 	FilterX,
 	RefreshCw,
 	Sparkles,
@@ -21,6 +19,7 @@ import {
 	ProductGrid,
 	SearchBar,
 } from "@/components/catalog";
+import { PaginationControls } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { parsePageParam } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
@@ -261,51 +260,17 @@ export default function Home() {
 					/>
 				)}
 
-				{/* Paginação Mobile-First: continua montada no carregamento, com os botões desativados (VER-118) */}
-				{totalPages > 1 && !error && (
-					<nav
-						aria-label="Paginação do catálogo"
-						aria-busy={isLoadingProducts}
-						className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border/60 pt-6"
-					>
-						<p className="text-xs sm:text-sm text-muted-foreground order-2 sm:order-1">
-							Página{" "}
-							<span className="font-semibold text-foreground">
-								{currentPage}
-							</span>{" "}
-							de{" "}
-							<span className="font-semibold text-foreground">
-								{totalPages}
-							</span>{" "}
-							<span className="hidden sm:inline">
-								({totalProducts} produtos no total)
-							</span>
-						</p>
-
-						<div className="flex items-center gap-2 order-1 sm:order-2 w-full sm:w-auto justify-between sm:justify-end">
-							<Button
-								type="button"
-								variant="outline"
-								disabled={isLoadingProducts || currentPage <= 1}
-								onClick={() => handlePageChange(currentPage - 1)}
-								className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
-							>
-								<ChevronLeft className="size-4" />
-								<span>Anterior</span>
-							</Button>
-
-							<Button
-								type="button"
-								variant="outline"
-								disabled={isLoadingProducts || currentPage >= totalPages}
-								onClick={() => handlePageChange(currentPage + 1)}
-								className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
-							>
-								<span>Próxima</span>
-								<ChevronRight className="size-4" />
-							</Button>
-						</div>
-					</nav>
+				{/* Paginação Mobile-First (mantida montada durante carregamento para evitar CLS, VER-118) */}
+				{!error && (
+					<PaginationControls
+						currentPage={currentPage}
+						totalPages={totalPages}
+						totalItems={totalProducts}
+						itemLabel="produtos"
+						ariaLabel="Paginação do catálogo"
+						isLoading={isLoadingProducts}
+						onPageChange={handlePageChange}
+					/>
 				)}
 			</section>
 

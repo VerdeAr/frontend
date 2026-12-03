@@ -11,6 +11,7 @@ import {
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -331,48 +332,33 @@ export function SellerCatalogView({
 				</div>
 			) : products.length === 0 ? (
 				/* Estado Vazio Total */
-				<div className="flex w-full flex-col items-center justify-center rounded-3xl border border-dashed border-border/80 bg-card/40 p-8 sm:p-12 text-center">
-					<div className="size-16 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
-						<PackagePlus className="size-8" />
-					</div>
-					<h4 className="text-base sm:text-lg font-semibold text-foreground mb-1">
-						Nenhum produto cadastrado ainda
-					</h4>
-					<p className="max-w-md text-xs sm:text-sm text-muted-foreground mb-6">
-						Cadastre seus primeiros alimentos agroecológicos para que eles
-						apareçam na feira virtual da sua região.
-					</p>
-					<Button
-						type="button"
-						onClick={handleCreate}
-						className="h-11 rounded-2xl px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-2"
-					>
-						<Plus className="size-4" />
-						<span>Cadastrar Primeiro Alimento</span>
-					</Button>
-				</div>
+				<EmptyState
+					variant="dashed"
+					icon={<PackagePlus className="size-8" />}
+					title="Nenhum produto cadastrado ainda"
+					message="Cadastre seus primeiros alimentos agroecológicos para que eles apareçam na feira virtual da sua região."
+					action={{
+						label: "Cadastrar Primeiro Alimento",
+						onClick: handleCreate,
+						icon: <Plus className="size-4" />,
+					}}
+				/>
 			) : filteredProducts.length === 0 ? (
 				/* Estado Vazio por Filtro */
-				<div className="flex w-full flex-col items-center justify-center rounded-2xl border border-border/50 bg-card/30 p-8 text-center">
-					<PackageSearch className="size-8 text-muted-foreground mb-2" />
-					<p className="text-sm font-semibold text-foreground">
-						Nenhum produto encontrado para estes filtros
-					</p>
-					<p className="text-xs text-muted-foreground mt-1 mb-4">
-						Tente buscar por outro nome ou selecionar outro status.
-					</p>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => {
+				<EmptyState
+					variant="dashed"
+					icon={<PackageSearch className="size-8" />}
+					title="Nenhum produto encontrado para estes filtros"
+					message="Tente buscar por outro nome ou selecionar outro status."
+					action={{
+						label: "Limpar Filtros",
+						variant: "outline",
+						onClick: () => {
 							setSearchQuery("");
 							setStatusFilter("todos");
-						}}
-						className="h-11 rounded-xl px-4 text-xs font-medium"
-					>
-						Limpar Filtros
-					</Button>
-				</div>
+						},
+					}}
+				/>
 			) : (
 				/* Lista de Produtos (Mobile: Cards, Desktop: Tabela) */
 				<>

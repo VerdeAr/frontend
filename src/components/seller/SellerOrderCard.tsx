@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
+import { ConfirmDialog } from "@/components/common";
 import { SaleStatusBadge } from "@/components/orders";
 import { buttonVariants } from "@/components/ui/button";
 import { formatBRL, formatDate } from "@/lib/formatters";
@@ -32,6 +33,7 @@ export function SellerOrderCard({
 	onUpdateStatus,
 }: SellerOrderCardProps) {
 	const [isUpdating, setIsUpdating] = useState(false);
+	const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
 	const isPending = order.status === "ABERTA";
 
@@ -45,19 +47,13 @@ export function SellerOrderCard({
 		}
 	};
 
-	const handleCancel = async () => {
+	const handleConfirmCancel = async () => {
 		if (isUpdating) return;
-		if (
-			!window.confirm(
-				"Deseja realmente cancelar este pedido? Os produtos serão devolvidos ao seu estoque.",
-			)
-		) {
-			return;
-		}
 
 		try {
 			setIsUpdating(true);
 			await onUpdateStatus(order.id, "CANCELADA");
+			setIsCancelDialogOpen(false);
 		} finally {
 			setIsUpdating(false);
 		}
@@ -202,7 +198,7 @@ export function SellerOrderCard({
 						<>
 							<button
 								type="button"
-								onClick={handleCancel}
+								onClick={() => setIsCancelDialogOpen(true)}
 								disabled={isUpdating}
 								className={cn(
 									buttonVariants({ variant: "destructive", size: "sm" }),
@@ -241,6 +237,18 @@ export function SellerOrderCard({
 					)}
 				</div>
 			</div>
+
+			<ConfirmDialog
+				open={isCancelDialogOpen}
+				onOpenChange={setIsCancelDialogOpen}
+				title="Cancelar pedido"
+				description="Deseja realmente cancelar este pedido? Os produtos serão devolvidos ao seu estoque."
+				confirmLabel="Cancelar pedido"
+				cancelLabel="Voltar"
+				variant="destructive"
+				isLoading={isUpdating}
+				onConfirm={handleConfirmCancel}
+			/>
 		</div>
 	);
 }

@@ -1,5 +1,6 @@
 import { AlertTriangle, Pencil, Sprout, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -26,6 +27,14 @@ export function SellerProductTable({
 	deletingId,
 	className,
 }: SellerProductTableProps) {
+	const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+
+	const handleConfirmDelete = () => {
+		if (!productToDelete) return;
+		onDelete(productToDelete.id);
+		setProductToDelete(null);
+	};
+
 	return (
 		<div
 			className={cn(
@@ -63,7 +72,7 @@ export function SellerProductTable({
 								key={product.id}
 								product={product}
 								onEdit={onEdit}
-								onDelete={onDelete}
+								onRequestDelete={setProductToDelete}
 								onToggleActive={onToggleActive}
 								isToggling={togglingId === product.id}
 								isDeleting={deletingId === product.id}
@@ -72,6 +81,26 @@ export function SellerProductTable({
 					</tbody>
 				</table>
 			</div>
+
+			<ConfirmDialog
+				open={productToDelete !== null}
+				onOpenChange={(open) => {
+					if (!open) setProductToDelete(null);
+				}}
+				title="Excluir produto"
+				description={
+					productToDelete
+						? `Tem certeza que deseja remover o produto "${productToDelete.name}"? Esta ação não pode ser desfeita.`
+						: ""
+				}
+				confirmLabel="Excluir produto"
+				cancelLabel="Cancelar"
+				variant="destructive"
+				isLoading={Boolean(
+					productToDelete && deletingId === productToDelete.id,
+				)}
+				onConfirm={handleConfirmDelete}
+			/>
 		</div>
 	);
 }
@@ -79,7 +108,7 @@ export function SellerProductTable({
 interface TableRowItemProps {
 	product: Product;
 	onEdit: (product: Product) => void;
-	onDelete: (productId: string) => void;
+	onRequestDelete: (product: Product) => void;
 	onToggleActive: (productId: string) => void;
 	isToggling: boolean;
 	isDeleting: boolean;
@@ -88,7 +117,7 @@ interface TableRowItemProps {
 function TableRowItem({
 	product,
 	onEdit,
-	onDelete,
+	onRequestDelete,
 	onToggleActive,
 	isToggling,
 	isDeleting,
@@ -99,16 +128,6 @@ function TableRowItem({
 	const isLowStock = !isOutOfStock && product.stock <= 5;
 	const unitLabel =
 		product.measurement_unit?.symbol || product.measurement_unit?.name || "un";
-
-	const handleDelete = () => {
-		if (
-			window.confirm(
-				`Tem certeza que deseja remover o produto "${product.name}"?`,
-			)
-		) {
-			onDelete(product.id);
-		}
-	};
 
 	return (
 		<tr
@@ -225,7 +244,7 @@ function TableRowItem({
 						variant="ghost"
 						size="sm"
 						disabled={isDeleting}
-						onClick={handleDelete}
+						onClick={() => onRequestDelete(product)}
 						className="h-9 w-9 p-0 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
 						aria-label={`Excluir ${product.name}`}
 					>

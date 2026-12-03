@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { EmptyState } from "@/components/common";
 import { SaleStatusBadge } from "@/components/orders";
 import { ReviewOrderModal } from "@/components/reviews";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -116,27 +117,15 @@ export function CustomerPurchaseHistory() {
 
 	if (purchases.length === 0) {
 		return (
-			<div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-				<div className="flex size-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-4">
-					<ShoppingBag className="size-8" />
-				</div>
-				<h3 className="text-lg font-bold text-foreground mb-1">
-					Nenhuma compra realizada ainda
-				</h3>
-				<p className="text-sm text-muted-foreground max-w-sm mb-6">
-					Explore nossos produtores locais e faça seu primeiro pedido de
-					alimentos frescos e sustentáveis.
-				</p>
-				<Link
-					to="/#produtos"
-					className={cn(
-						buttonVariants({ variant: "default" }),
-						"h-11 px-6 font-semibold",
-					)}
-				>
-					Ver Catálogo de Produtos
-				</Link>
-			</div>
+			<EmptyState
+				icon={<ShoppingBag className="size-8" />}
+				title="Nenhuma compra realizada ainda"
+				message="Explore nossos produtores locais e faça seu primeiro pedido de alimentos frescos e sustentáveis."
+				action={{
+					label: "Ver Catálogo de Produtos",
+					to: "/#produtos",
+				}}
+			/>
 		);
 	}
 
