@@ -2,6 +2,7 @@ import { AxiosError, type AxiosResponse } from "axios";
 import type { LoaderFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { catalogService } from "@/services/catalog.service";
+import { neighborhoodService } from "@/services/neighborhood.service";
 import { saleService } from "@/services/sale.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
@@ -12,6 +13,7 @@ import {
 	checkoutLoader,
 	homeLoader,
 	orderSuccessLoader,
+	productDetailLoader,
 	sellerOrderDetailLoader,
 } from "./loaders";
 
@@ -20,6 +22,12 @@ vi.mock("@/services/catalog.service", () => ({
 		getCategories: vi.fn(),
 		getProducts: vi.fn(),
 		getProductById: vi.fn(),
+	},
+}));
+
+vi.mock("@/services/neighborhood.service", () => ({
+	neighborhoodService: {
+		getAll: vi.fn(),
 	},
 }));
 
@@ -405,6 +413,77 @@ describe("sellerOrderDetailLoader: acesso do vendedor e tratamento de erros", ()
 		expect(data.errorStatus).toBeNull();
 		expect(data.error).toBe(
 			"Não foi possível carregar o pedido. Tente novamente.",
+		);
+	});
+});
+
+describe("productDetailLoader: carregamento e tratamento de erros", () => {
+	const ID_PRODUTO = "f3e78d51-4386-4f39-8d58-dc36c2cdb89b";
+
+	function argumentos(id?: string) {
+		return {
+			params: id ? { id } : {},
+		} as unknown as LoaderFunctionArgs;
+	}
+
+	function erroHttp(status: number) {
+		const erro = new AxiosError("Falha");
+		erro.response = { status, data: {} } as AxiosResponse;
+		return erro;
+	}
+
+	it("carrega produto e bairros com error e errorStatus nulos", async () => {
+		const produto = criarProduto({ id: ID_PRODUTO });
+		catalogo.getProductById.mockResolvedValue(produto);
+		vi.mocked(neighborhoodService.getAll).mockResolvedValue([]);
+
+		const data = await productDetailLoader(argumentos(ID_PRODUTO));
+
+		expect(catalogo.getProductById).toHaveBeenCalledWith(ID_PRODUTO);
+		expect(data).toEqual({
+			product: produto,
+			neighborhoods: [],
+			error: null,
+			errorStatus: null,
+		});
+	});
+
+	it("retorna errorStatus 404 quando o produto não existe", async () => {
+		catalogo.getProductById.mockRejectedValue(erroHttp(404));
+		vi.mocked(neighborhoodService.getAll).mockResolvedValue([]);
+
+		const data = await productDetailLoader(argumentos(ID_PRODUTO));
+
+		expect(data.product).toBeNull();
+		expect(data.errorStatus).toBe(404);
+		expect(data.error).toContain("Não foi possível encontrar");
+	});
+
+	it("retorna errorStatus null e mensagem de conexão em falha de rede", async () => {
+		catalogo.getProductById.mockRejectedValue(new AxiosError("Network Error"));
+		vi.mocked(neighborhoodService.getAll).mockRejectedValue(
+			new AxiosError("Network Error"),
+		);
+
+		const data = await productDetailLoader(argumentos(ID_PRODUTO));
+
+		expect(data.product).toBeNull();
+		expect(data.errorStatus).toBeNull();
+		expect(data.error).toBe(
+			"Não foi possível carregar as informações do produto no momento. Verifique sua conexão e tente novamente.",
+		);
+	});
+
+	it("retorna errorStatus 500 e mensagem de carregamento em erro do servidor", async () => {
+		catalogo.getProductById.mockRejectedValue(erroHttp(500));
+		vi.mocked(neighborhoodService.getAll).mockResolvedValue([]);
+
+		const data = await productDetailLoader(argumentos(ID_PRODUTO));
+
+		expect(data.product).toBeNull();
+		expect(data.errorStatus).toBe(500);
+		expect(data.error).toBe(
+			"Não foi possível carregar as informações do produto no momento. Verifique sua conexão e tente novamente.",
 		);
 	});
 });
