@@ -76,7 +76,8 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 | VER-55 — `errorElement` geral e 404 | A fazer (a tarefa; o frontend já foi entregue) | VER-56 **Revisão** (branch `feat/VER-56-error-boundary-pagina-404`, ainda sem merge) | — | VER-57 A fazer |
 | VER-86 — Imagens na Cloudflare R2 | Fazendo | VER-88 **Revisão** (branch `feat/VER-88-upload-imagens-r2`, upload direto com presigned URL e `ImageUploadDropzone`) | VER-87 A fazer | VER-89 A fazer |
 | VER-119 — Recuperação de senha por e-mail | Fazendo | VER-121 **Revisão** (link no login, páginas `/esqueci-senha` e `/redefinir-senha`, schemas, forms e testes) | VER-120 Fazendo | VER-122 A fazer |
-| VER-48 — Subcomponentização e reutilizações no frontend | Fazendo | VER-49 **Revisão** (branch `refactor/VER-48-frontend-common-components`, componentes `PaginationControls`, `QuantitySelector`, `EmptyState`, `AccountTabsNav` e unificação de `ConfirmDialog`) | — | VER-50 A fazer |
+| VER-48 — Subcomponentização e reutilizações no frontend | Fazendo | VER-49 Feito (no `main`) | — | VER-50 A fazer |
+| VER-70 — Perfil público do produtor | Fazendo | VER-72 **Revisão** (branch `feat/VER-70-producer-public-profile`, `ProducerProfilePage`, rota pública `/vendedores/:id`, subcomponentes em `components/producer/` e links em `ProductCard` e `ProductSellerCard`) | VER-71 Feito | VER-73 A fazer |
 
 ---
 
@@ -84,7 +85,6 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 
 | Tarefa | Frontend previsto |
 |---|---|
-| VER-70 — Perfil público do produtor | VER-72: `ProducerProfilePage`, vitrine do produtor e rota pública `/vendedores/:id`. |
 | VER-82 — E-mails transacionais com Resend | VER-84: avisos e feedbacks visuais dos e-mails disparados. |
 
 ---
@@ -112,7 +112,7 @@ Quando as tarefas abaixo forem entregues, revise estas partes de `ARQUITETURA.md
 | VER-78 | Novos componentes de avaliação e exibição de reputação. Remover o item "sem tela". |
 | VER-55 | A VER-56 já documentou a rota `*`, a `NotFoundPage` e o `RootErrorBoundary` revisado em `ARQUITETURA.md` e marcou o RF-80 como implementado. Depois da QA (VER-57), retirar o "QA pendente" do RF-80. |
 | VER-62 | Formulários de endereço com CEP e consulta ao ViaCEP (VER-64 em revisão). |
-| VER-70 | Nova rota pública de perfil do produtor. |
+| VER-70 | A VER-72 já documentou a rota pública `/vendedores/:id`, `ProducerProfilePage` e `src/components/producer/` em `ARQUITETURA.md` e `README.md`, e atualizou o RF-17 em `REQUISITOS.md`. Depois da QA (VER-73), retirar o "QA pendente". |
 | VER-86 | Upload de imagens direto no Cloudflare R2 via Presigned URLs (`ImageUploadDropzone` e `upload.service.ts` em `ProductFormDialog`). Entregue no frontend pela VER-88. |
 | VER-90 | Mapa com Leaflet, nova dependência e nova regra de exibição do frete. |
 | VER-94 | A VER-96 já documentou a página de detalhe, o workflow e o ajuste em `ARQUITETURA.md` e o RF-52 a RF-56 em `REQUISITOS.md`. Depois da QA (VER-97), confirmar os estados; quando a VER-92 entrar, trocar o endereço pelo mapa no detalhe e fechar o RF-54. |

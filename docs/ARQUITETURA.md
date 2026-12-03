@@ -94,16 +94,17 @@ src/
 │   ├── layout/         # RootLayout, Header, Footer e RootErrorBoundary
 │   ├── orders/         # SaleStatusBadge, OrderDetailHeader, OrderStatusTimeline, OrderQuickActions, OrderCustomerCard, SellerOrderItemsList, OrderAdjustmentDialog
 │   ├── pdp/            # ProductGallery, ProductHeaderInfo, ProductSellerCard, ProductShippingSimulator, ProductActionsBar
+│   ├── producer/       # ProducerHero, ProducerStoryCard, ProducerProductGrid, ProducerReviewsSection, ProducerContactActions
 │   ├── seller/         # Catálogo, formulário de produto e gestão de pedidos do produtor
 │   └── ui/             # Primitivos (Button, Card, Dialog, ConfirmDialog, Input, Select, Switch, Badge, Skeleton...)
 ├── hooks/              # useVisualViewport (monitoramento de viewport visual e teclado virtual no mobile)
 ├── lib/                # api.ts (Axios), api-error.ts, route-error.ts, formatters.ts, masks.ts, sale-status.ts, sale-adjustment.ts e utils.ts
-├── pages/              # Home, ProductDetailPage, Login, Register, ForgotPasswordPage, ResetPasswordPage, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage, SellerOrderDetailPage, NotFoundPage
-├── router/             # routes.tsx (árvore de rotas) e loaders.ts (dados da Home, do produto, do carrinho e do pedido do vendedor)
+├── pages/              # Home, ProductDetailPage, ProducerProfilePage, Login, Register, ForgotPasswordPage, ResetPasswordPage, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage, SellerOrderDetailPage, NotFoundPage
+├── router/             # routes.tsx (árvore de rotas) e loaders.ts (dados da Home, do produto, do perfil do produtor, do carrinho e do pedido do vendedor)
 ├── schemas/            # Schemas Zod: adjustment, auth, chat, person, product, review
 ├── services/           # Uma função por chamada à API, tipada
 ├── stores/             # auth.store.ts e cart.store.ts
-└── types/              # auth, cart, catalog, sale e models
+└── types/              # auth, cart, catalog, producer, review, sale e models
 ```
 
 Outros arquivos relevantes: `public/images/` (logos e banners), `nginx.conf`, `Dockerfile`, `components.json`, `biome.json`, `.husky/`, `playwright.config.ts` e `e2e/` (testes de ponta a ponta com Playwright e seus helpers).
@@ -122,6 +123,7 @@ Definido em `src/router/routes.tsx`, todas sob `RootLayout`:
 | `/esqueci-senha` | Solicitação de recuperação de senha (`ForgotPasswordPage`) | Público (logado é redirecionado para `/`) |
 | `/redefinir-senha` | Redefinição de senha com token (`ResetPasswordPage`) | Público (funciona logado ou deslogado) |
 | `/produtos/:id` | Detalhe do produto (loader `productDetailLoader`) | Público |
+| `/vendedores/:id` | Perfil público do produtor (`ProducerProfilePage`, loader `producerProfileLoader`) | Público |
 | `/minha-conta` | Minha Conta | Logado |
 | `/carrinho` | Carrinho (loader `cartLoader`) | Logado |
 | `/checkout` | Checkout (loader `checkoutLoader`) | Logado |
@@ -154,8 +156,14 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - Se o produto não existir, estiver inativo ou esgotado, a própria página exibe o estado "Produto não encontrado" com o botão de voltar ao catálogo. Não há redirecionamento.
 - `ProductHeaderInfo` mostra `average_rating` e `review_count` vindos da API; sem avaliações, exibe "Novo" e "Ainda sem avaliações".
 - `ProductActionsBar` tem o seletor de quantidade (de 1 até o estoque) e o botão de adicionar à sacola. Sem login, o visitante é enviado ao `/login` e volta para o produto depois.
-- `ProductSellerCard` mostra o nome da fazenda, o responsável e a descrição do produtor, com texto padrão quando faltam dados.
+- `ProductSellerCard` mostra o nome da fazenda, o responsável, a descrição do produtor (com texto padrão quando faltam dados) e o link para o perfil público (`/vendedores/:id`).
 - `ProductShippingSimulator`: permite simular o frete na PDP por CEP (com máscara `00000-000`) informando o `seller_id` do produtor, chamando `POST /frete/calcular-rota` (`frete.service.ts`). O valor exibido corresponde ao cálculo da API para entrega (`shipping_cost`, suportando frete fixo ou frete dinâmico por km) ou "Retirada na Propriedade Rural: Grátis". Trata erros da API como 422 (exibindo a mensagem real devolvida pelo backend), alerta de fora do raio (`FORA_DO_RAIO`) e indisponibilidade com retry. Exibe o trajeto no mapa Leaflet sob demanda apenas quando há traçado de rota (`route`).
+
+### Perfil público do produtor (`/vendedores/:id`)
+- Rota pública fora de `ProtectedRoute`, usando o mesmo caminho plural do endpoint `GET /vendedores/:id` (`producerService.getPublicProfile`).
+- O `producerProfileLoader` valida `:id` como UUID (lançando `Response` 404 para IDs inválidos) e busca em paralelo o perfil público e os depoimentos (`reviewService.getReviewsBySeller`, com fallback `[]`). Falhas ou 404 caem no `RootErrorBoundary`.
+- Exibe apenas dados públicos (nome da fazenda, responsável, bairro/cidade/UF, "Produtor desde", vendas concluídas, reputação média, história, produtos ativos e avaliações), nunca dados pessoais.
+- O botão "Conversar com o produtor" usa `startChat({ seller_id })`, redireciona visitantes deslogados para `/login` com `state.from` e fica oculto quando o usuário logado acessa o próprio perfil.
 
 ---
 

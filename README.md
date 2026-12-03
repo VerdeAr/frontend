@@ -25,6 +25,7 @@ Aplicação web (SPA) do **VerdeAr**, marketplace que conecta produtores familia
 |---|---|
 | Vitrine (Home), com busca, categorias e paginação | Público |
 | Detalhe do produto (`/produtos/:id`) | Público |
+| Perfil público do produtor (`/vendedores/:id`) | Público |
 | Login e Cadastro | Público (usuário já logado é redirecionado para a Home) |
 | Recuperação e Redefinição de Senha (`/esqueci-senha`, `/redefinir-senha`) | Público |
 | Carrinho, Finalizar Pedido e Pedido confirmado | Logado |
@@ -219,6 +220,7 @@ src/
 │   ├── checkout/   # Resumo, endereço, pagamento
 │   ├── layout/     # Header, Footer, RootLayout
 │   ├── orders/     # Status, timeline, ações e ajuste do pedido
+│   ├── producer/   # Perfil público do produtor (hero, história, vitrine, avaliações e contato)
 │   ├── seller/     # Catálogo e pedidos do produtor
 │   └── ui/         # Primitivos (Button, Dialog, Input, Badge...)
 ├── lib/            # Instância Axios, formatadores, máscaras, utils
