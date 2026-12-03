@@ -53,8 +53,9 @@ export function QuantitySelector({
 		};
 	}, []);
 
-	const isMin = displayValue <= min;
-	const isMax = max !== undefined && displayValue >= max;
+	const effectiveValue = debounceMs <= 0 ? value : displayValue;
+	const isMin = effectiveValue <= min;
+	const isMax = max !== undefined && effectiveValue >= max;
 
 	const commitChange = (nextValue: number) => {
 		if (timerRef.current !== null) {
@@ -62,13 +63,13 @@ export function QuantitySelector({
 			timerRef.current = null;
 		}
 
-		setDisplayValue(nextValue);
-
 		if (debounceMs <= 0) {
 			committedValueRef.current = nextValue;
 			onChangeRef.current(nextValue);
 			return;
 		}
+
+		setDisplayValue(nextValue);
 
 		// Skip callback if user returned to the already committed value within the debounce window
 		if (nextValue === committedValueRef.current) {
@@ -90,16 +91,16 @@ export function QuantitySelector({
 
 	const handleDecrement = () => {
 		if (disabled || isMin) return;
-		const nextValue = clamp(displayValue - 1);
-		if (nextValue !== displayValue) {
+		const nextValue = clamp(effectiveValue - 1);
+		if (nextValue !== effectiveValue) {
 			commitChange(nextValue);
 		}
 	};
 
 	const handleIncrement = () => {
 		if (disabled || isMax) return;
-		const nextValue = clamp(displayValue + 1);
-		if (nextValue !== displayValue) {
+		const nextValue = clamp(effectiveValue + 1);
+		if (nextValue !== effectiveValue) {
 			commitChange(nextValue);
 		}
 	};
@@ -129,7 +130,7 @@ export function QuantitySelector({
 			</button>
 
 			<div className="flex min-w-9 items-center justify-center px-1 font-semibold text-sm sm:text-base text-foreground select-none">
-				<span>{displayValue}</span>
+				<span>{effectiveValue}</span>
 				{unitSymbol && (
 					<span className="ml-1 text-[11px] font-normal text-muted-foreground">
 						{unitSymbol}
