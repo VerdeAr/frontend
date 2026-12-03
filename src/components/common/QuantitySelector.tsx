@@ -10,7 +10,7 @@ export interface QuantitySelectorProps {
 	itemLabel?: string;
 	unitSymbol?: string | null;
 	debounceMs?: number;
-	onChange: (nextValue: number) => void;
+	onChange: (nextValue: number) => void | Promise<void>;
 	className?: string;
 }
 
@@ -29,6 +29,9 @@ export function QuantitySelector({
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const onChangeRef = useRef(onChange);
 	const committedValueRef = useRef(value);
+	const latestValueRef = useRef(value);
+	const requestSeqRef = useRef(0);
+	const isMountedRef = useRef(true);
 
 	useEffect(() => {
 		onChangeRef.current = onChange;
@@ -40,13 +43,17 @@ export function QuantitySelector({
 			clearTimeout(timerRef.current);
 			timerRef.current = null;
 		}
+		requestSeqRef.current += 1;
+		latestValueRef.current = value;
 		committedValueRef.current = value;
 		setDisplayValue(value);
 	}, [value]);
 
-	// Clear any pending debounced update on unmount
+	// Clear any pending debounced update and guard async callbacks on unmount
 	useEffect(() => {
+		isMountedRef.current = true;
 		return () => {
+			isMountedRef.current = false;
 			if (timerRef.current !== null) {
 				clearTimeout(timerRef.current);
 			}
@@ -57,6 +64,28 @@ export function QuantitySelector({
 	const isMin = effectiveValue <= min;
 	const isMax = max !== undefined && effectiveValue >= max;
 
+	const invokeChange = (nextValue: number) => {
+		const seq = ++requestSeqRef.current;
+		committedValueRef.current = nextValue;
+
+		const rollback = () => {
+			if (!isMountedRef.current || requestSeqRef.current !== seq) {
+				return;
+			}
+			committedValueRef.current = latestValueRef.current;
+			setDisplayValue(latestValueRef.current);
+		};
+
+		try {
+			const result = onChangeRef.current(nextValue);
+			if (result instanceof Promise) {
+				result.catch(rollback);
+			}
+		} catch {
+			rollback();
+		}
+	};
+
 	const commitChange = (nextValue: number) => {
 		if (timerRef.current !== null) {
 			clearTimeout(timerRef.current);
@@ -64,8 +93,7 @@ export function QuantitySelector({
 		}
 
 		if (debounceMs <= 0) {
-			committedValueRef.current = nextValue;
-			onChangeRef.current(nextValue);
+			invokeChange(nextValue);
 			return;
 		}
 
@@ -78,8 +106,7 @@ export function QuantitySelector({
 
 		timerRef.current = setTimeout(() => {
 			timerRef.current = null;
-			committedValueRef.current = nextValue;
-			onChangeRef.current(nextValue);
+			invokeChange(nextValue);
 		}, debounceMs);
 	};
 

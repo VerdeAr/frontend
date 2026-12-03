@@ -244,14 +244,15 @@ export default function Home() {
 					/>
 				)}
 
-				{/* Paginação Mobile-First */}
-				{!isLoadingProducts && !error && (
+				{/* Paginação Mobile-First (mantida montada durante carregamento para evitar CLS) */}
+				{!error && (
 					<PaginationControls
 						currentPage={currentPage}
 						totalPages={totalPages}
 						totalItems={totalProducts}
 						itemLabel="produtos"
 						ariaLabel="Paginação do catálogo"
+						isLoading={isLoadingProducts}
 						onPageChange={handlePageChange}
 					/>
 				)}

@@ -7,6 +7,8 @@ export interface PaginationControlsProps {
 	totalPages: number;
 	totalItems?: number;
 	itemLabel?: string;
+	disabled?: boolean;
+	isLoading?: boolean;
 	onPageChange: (page: number) => void;
 	ariaLabel?: string;
 	className?: string;
@@ -17,6 +19,8 @@ export function PaginationControls({
 	totalPages,
 	totalItems,
 	itemLabel = "itens",
+	disabled = false,
+	isLoading = false,
 	onPageChange,
 	ariaLabel = "Paginação",
 	className,
@@ -25,17 +29,18 @@ export function PaginationControls({
 		return null;
 	}
 
+	const isControlsDisabled = disabled || isLoading;
 	const isFirstPage = currentPage <= 1;
 	const isLastPage = currentPage >= totalPages;
 
 	const handlePrevious = () => {
-		if (!isFirstPage) {
+		if (!isControlsDisabled && !isFirstPage) {
 			onPageChange(currentPage - 1);
 		}
 	};
 
 	const handleNext = () => {
-		if (!isLastPage) {
+		if (!isControlsDisabled && !isLastPage) {
 			onPageChange(currentPage + 1);
 		}
 	};
@@ -43,8 +48,10 @@ export function PaginationControls({
 	return (
 		<nav
 			aria-label={ariaLabel}
+			aria-busy={isLoading || undefined}
 			className={cn(
 				"mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border/60 pt-6",
+				isLoading && "opacity-60",
 				className,
 			)}
 		>
@@ -66,7 +73,7 @@ export function PaginationControls({
 				<Button
 					type="button"
 					variant="outline"
-					disabled={isFirstPage}
+					disabled={isControlsDisabled || isFirstPage}
 					onClick={handlePrevious}
 					className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
 				>
@@ -77,7 +84,7 @@ export function PaginationControls({
 				<Button
 					type="button"
 					variant="outline"
-					disabled={isLastPage}
+					disabled={isControlsDisabled || isLastPage}
 					onClick={handleNext}
 					className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
 				>
