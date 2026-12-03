@@ -77,15 +77,14 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 | VER-86 — Imagens na Cloudflare R2 | Fazendo | VER-88 **Revisão** (branch `feat/VER-88-upload-imagens-r2`, upload direto com presigned URL e `ImageUploadDropzone`) | VER-87 A fazer | VER-89 A fazer |
 | VER-119 — Recuperação de senha por e-mail | Fazendo | VER-121 **Revisão** (link no login, páginas `/esqueci-senha` e `/redefinir-senha`, schemas, forms e testes) | VER-120 Fazendo | VER-122 A fazer |
 | VER-48 — Subcomponentização e reutilizações no frontend | Fazendo | VER-49 Feito (no `main`) | — | VER-50 A fazer |
-| VER-70 — Perfil público do produtor | Fazendo | VER-72 **Revisão** (branch `feat/VER-70-producer-public-profile`, `ProducerProfilePage`, rota pública `/vendedores/:id`, subcomponentes em `components/producer/` e links em `ProductCard` e `ProductSellerCard`) | VER-71 Feito | VER-73 A fazer |
+| VER-70 — Perfil público do produtor | Fazendo | VER-72 Feito (no `main`) | VER-71 Feito | VER-73 A fazer |
+| VER-82 — E-mails transacionais com Resend | Fazendo | VER-84 **Revisão** (branch `feat/VER-82-email-feedback-notices`, aviso de e-mail na `OrderSuccessPage` e `WelcomeEmailBanner` pós-cadastro) | VER-83 Feito | VER-85 A fazer |
 
 ---
 
 ## 4. Planejado (A fazer)
 
-| Tarefa | Frontend previsto |
-|---|---|
-| VER-82 — E-mails transacionais com Resend | VER-84: avisos e feedbacks visuais dos e-mails disparados. |
+*Todas as tarefas planejadas do épico VER-47 no frontend já foram iniciadas ou entregues.*
 
 ---
 
