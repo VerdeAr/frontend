@@ -1,13 +1,32 @@
-import { ArrowLeft, Loader2, ShoppingBag } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import {
+	AlertCircle,
+	ArrowLeft,
+	Loader2,
+	MapPin,
+	Navigation,
+	RefreshCw,
+	ShoppingBag,
+	Store,
+	Truck,
+} from "lucide-react";
+import { useState } from "react";
+import {
+	Link,
+	useLoaderData,
+	useNavigate,
+	useNavigation,
+	useRevalidator,
+} from "react-router";
 import {
 	CheckoutSummaryCard,
 	DeliveryAddressCard,
 	PaymentMethodSelector,
 } from "@/components/checkout";
-import { buttonVariants } from "@/components/ui/button";
+import { DeliveryRouteMap } from "@/components/common";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { formatBRL } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import type { CheckoutLoaderData } from "@/router/loaders";
 import { saleService } from "@/services/sale.service";
 import {
 	selectCartItems,
@@ -21,6 +40,10 @@ import {
 
 export default function CheckoutPage() {
 	const navigate = useNavigate();
+	const navigation = useNavigation();
+	const revalidator = useRevalidator();
+	const { error } = useLoaderData<CheckoutLoaderData>();
+
 	const user = useAuthStore((state) => state.user);
 
 	const items = useCartStore(selectCartItems);
@@ -28,9 +51,10 @@ export default function CheckoutPage() {
 	const shipping = useCartStore(selectCartShipping);
 	const total = useCartStore(selectCartTotal);
 	const deliveryType = useCartStore(selectDeliveryType);
-	const isLoading = useCartStore((state) => state.isLoading);
 	const fetchCart = useCartStore((state) => state.fetchCart);
 	const cart = useCartStore((state) => state.cart);
+
+	const isLoading = navigation.state === "loading";
 
 	const [paymentMethod, setPaymentMethod] = useState<string>(
 		cart?.payment_method || "PIX",
@@ -38,22 +62,58 @@ export default function CheckoutPage() {
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-	useEffect(() => {
-		fetchCart();
-	}, [fetchCart]);
+	const hasAnyAddress = Boolean(
+		user?.address?.trim() ||
+			user?.street?.trim() ||
+			user?.zip_code?.trim() ||
+			user?.cep?.trim(),
+	);
 
-	useEffect(() => {
-		if (cart?.payment_method) {
-			setPaymentMethod(cart.payment_method);
-		}
-	}, [cart?.payment_method]);
+	const isOutOfRange =
+		deliveryType === "ENTREGA" &&
+		(cart?.shipping_status === "FORA_DO_RAIO" ||
+			cart?.shipping_status === "OUT_OF_RANGE");
+
+	const isUnavailable =
+		deliveryType === "ENTREGA" &&
+		(cart?.shipping_status === "INDISPONIVEL" ||
+			cart?.shipping_status === "UNAVAILABLE");
+
+	const isDeliveryBlocked =
+		deliveryType === "ENTREGA" &&
+		(!hasAnyAddress ||
+			(Boolean(cart?.shipping_status) && cart?.shipping_status !== "OK"));
+
+	const blockReason = !hasAnyAddress
+		? "Endereço de entrega necessário. Cadastre seu endereço no perfil para prosseguir."
+		: isOutOfRange
+			? cart?.shipping_message ||
+				"Seu endereço está fora do raio de entrega dos produtores deste pedido."
+			: isUnavailable
+				? cart?.shipping_message ||
+					"Entrega temporariamente indisponível para este destino."
+				: cart?.shipping_message ||
+					"Entrega indisponível para o endereço informado.";
+
+	// Rota traçada nos detalhes de frete
+	const detailWithRoute = cart?.shipping_details?.find((detail) =>
+		Boolean(detail.route),
+	);
 
 	const handleSubmitOrder = async () => {
 		setErrorMessage(null);
 
-		if (deliveryType === "ENTREGA" && !user?.address?.trim()) {
+		if (deliveryType === "ENTREGA" && !hasAnyAddress) {
 			setErrorMessage(
 				"Para entrega em domicílio, você precisa cadastrar seu endereço no perfil antes de finalizar.",
+			);
+			return;
+		}
+
+		if (deliveryType === "ENTREGA" && isDeliveryBlocked) {
+			setErrorMessage(
+				blockReason ||
+					"Entrega indisponível para o endereço cadastrado. Retorne ao carrinho e selecione 'Retirada no Local'.",
 			);
 			return;
 		}
@@ -65,11 +125,7 @@ export default function CheckoutPage() {
 				payment_method: paymentMethod,
 			});
 
-			// Revalida o estado do carrinho no store global
 			await fetchCart();
-
-			// Redireciona para a tela de confirmação, que busca o pedido formatado pelo ID. A resposta
-			// do checkout é a entidade crua da venda (pagamento como objeto) e não serve de estado.
 			navigate(`/pedido-confirmado/${sale.id}`, { replace: true });
 		} catch (error: unknown) {
 			console.error("Erro ao realizar checkout:", error);
@@ -91,6 +147,31 @@ export default function CheckoutPage() {
 			setIsSubmitting(false);
 		}
 	};
+
+	if (error) {
+		return (
+			<div className="flex w-full flex-col items-center justify-center rounded-3xl border border-destructive/30 bg-destructive/5 p-8 sm:p-12 text-center my-12 max-w-lg mx-auto">
+				<div className="flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-3">
+					<AlertCircle className="size-7" />
+				</div>
+				<h3 className="text-base sm:text-lg font-semibold text-foreground mb-1">
+					Erro ao carregar o checkout
+				</h3>
+				<p className="max-w-md text-xs sm:text-sm text-muted-foreground mb-5">
+					{error}
+				</p>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={() => revalidator.revalidate()}
+					className="h-11 rounded-2xl px-5 text-sm font-medium gap-2 border-border/80 hover:bg-muted/60"
+				>
+					<RefreshCw className="size-4" />
+					<span>Tentar Novamente</span>
+				</Button>
+			</div>
+		);
+	}
 
 	if (isLoading && items.length === 0) {
 		return (
@@ -161,6 +242,158 @@ export default function CheckoutPage() {
 							<DeliveryAddressCard user={user} deliveryType={deliveryType} />
 						)}
 
+						{/* Alerta de ausência de endereço cadastrado */}
+						{deliveryType === "ENTREGA" && !hasAnyAddress && (
+							<div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs flex flex-col gap-2 text-amber-800 dark:text-amber-200">
+								<div className="flex items-center gap-2 font-semibold">
+									<MapPin className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+									<span>Endereço de entrega não encontrado</span>
+								</div>
+								<p className="text-[11px] leading-relaxed">
+									Para receber seus produtos em domicílio, você precisa
+									cadastrar um endereço completo no seu perfil.
+								</p>
+								<Link
+									to="/minha-conta?aba=profile"
+									className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 text-xs pt-0.5"
+								>
+									Cadastrar endereço no perfil
+								</Link>
+							</div>
+						)}
+
+						{/* Alerta de fora do raio / indisponível com sugestão de retirada */}
+						{deliveryType === "ENTREGA" &&
+							isDeliveryBlocked &&
+							hasAnyAddress && (
+								<div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-xs flex flex-col gap-2.5 text-destructive">
+									<div className="flex items-center gap-2 font-semibold">
+										<AlertCircle className="size-4 shrink-0" />
+										<span>
+											{isOutOfRange
+												? "Fora do raio de entrega"
+												: "Entrega indisponível para este endereço"}
+										</span>
+									</div>
+									<p className="text-[11px] leading-relaxed">{blockReason}</p>
+									<div className="flex flex-wrap items-center gap-3 pt-1">
+										{isUnavailable && (
+											<Button
+												type="button"
+												variant="outline"
+												onClick={() => revalidator.revalidate()}
+												disabled={revalidator.state === "loading"}
+												className="h-10 text-xs font-semibold gap-2 border-destructive/30 hover:bg-destructive/15 text-destructive"
+											>
+												<RefreshCw
+													className={cn(
+														"size-3.5",
+														revalidator.state === "loading" && "animate-spin",
+													)}
+												/>
+												<span>
+													{revalidator.state === "loading"
+														? "Recalculando..."
+														: "Tentar novamente"}
+												</span>
+											</Button>
+										)}
+										<Link
+											to="/carrinho"
+											className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 text-xs text-foreground min-h-[44px]"
+										>
+											<Store className="size-3.5 mr-1" />
+											<span>
+												Voltar ao carrinho e mudar para Retirada no Local
+											</span>
+										</Link>
+									</div>
+								</div>
+							)}
+
+						{/* Detalhamento de frete por vendedor quando há múltiplos produtores */}
+						{deliveryType === "ENTREGA" &&
+							cart?.shipping_details &&
+							cart.shipping_details.length > 1 && (
+								<div className="rounded-2xl border border-border/60 bg-muted/20 p-4 flex flex-col gap-2 text-xs">
+									<span className="font-semibold text-foreground">
+										Frete discriminado por produtor:
+									</span>
+									{cart.shipping_details.map((detail) => (
+										<div
+											key={detail.seller_id}
+											className="flex items-center justify-between text-muted-foreground"
+										>
+											<span className="truncate pr-2">
+												{detail.farm_name ||
+													detail.seller_name ||
+													"Produtor rural"}
+												{detail.distance_km
+													? ` (${detail.distance_km} km)`
+													: ""}
+											</span>
+											<span className="font-medium text-foreground shrink-0">
+												{formatBRL(
+													detail.shipping_cost ?? detail.shipping_fee ?? 0,
+												)}
+											</span>
+										</div>
+									))}
+								</div>
+							)}
+
+						{/* Card da Rota e Mapa Interativo (quando Entrega selecionada e houver rota traçada) */}
+						{deliveryType === "ENTREGA" &&
+							hasAnyAddress &&
+							!isDeliveryBlocked &&
+							detailWithRoute?.route && (
+								<div className="rounded-3xl border border-emerald-600/25 bg-card p-5 sm:p-6 shadow-xs flex flex-col gap-3.5 animate-in fade-in duration-300">
+									<div className="flex items-center justify-between">
+										<div className="flex items-center gap-2.5">
+											<div className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+												<Truck className="size-4" />
+											</div>
+											<div>
+												<h3 className="text-sm font-bold text-foreground">
+													Trajeto de Entrega
+												</h3>
+												<p className="text-xs text-muted-foreground">
+													{detailWithRoute.distance_km
+														? `${detailWithRoute.distance_km} km da propriedade rural até você`
+														: "Trajeto calculado pelo produtor"}
+												</p>
+											</div>
+										</div>
+										<div className="text-right">
+											<span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+												{formatBRL(shipping)}
+											</span>
+										</div>
+									</div>
+
+									<DeliveryRouteMap
+										route={detailWithRoute.route}
+										origin={detailWithRoute.origin}
+										distanceKm={detailWithRoute.distance_km}
+										durationMinutes={detailWithRoute.duration_min}
+										className="h-56 sm:h-64 rounded-2xl"
+									/>
+
+									{detailWithRoute.distance_km !== undefined && (
+										<div className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/30 p-2.5 rounded-xl border border-border/40">
+											<Navigation className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+											<span>
+												Distância estimada:{" "}
+												<strong>{detailWithRoute.distance_km} km</strong>
+												{detailWithRoute.duration_min
+													? ` • Tempo de condução: ~${detailWithRoute.duration_min} min`
+													: ""}
+											</span>
+										</div>
+									)}
+								</div>
+							)}
+
 						<PaymentMethodSelector
 							selectedMethod={paymentMethod}
 							onSelectMethod={setPaymentMethod}
@@ -177,6 +410,7 @@ export default function CheckoutPage() {
 							total={total}
 							deliveryType={deliveryType}
 							isSubmitting={isSubmitting}
+							disabled={isDeliveryBlocked}
 							onSubmitOrder={handleSubmitOrder}
 							errorMessage={errorMessage}
 						/>

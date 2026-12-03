@@ -40,7 +40,8 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RF-06 | O usuário edita nome, telefone, endereço e bairro; o Vendedor também edita nome da fazenda e descrição. | B, F | Implementado | VER-38 |
 | RF-07 | O usuário troca a senha informando a senha atual e confirmando a nova. | B, F | Implementado | VER-38 |
 | RF-08 | O Vendedor define o valor do frete fixo (não negativo; inicia em R$ 0,00). | B, F | Implementado | VER-38 |
-| RF-09 | O endereço é estruturado (CEP, logradouro, número, complemento, bairro, cidade e UF), com autopreenchimento pelo ViaCEP no cadastro, no perfil e no checkout. | B, F | Planejado | VER-62 |
+| RF-09 | O endereço é estruturado (CEP, logradouro, número, complemento, bairro, cidade e UF), com autopreenchimento pelo ViaCEP no cadastro, no perfil e no checkout. | B, F | Parcial (F pronto, B planejado) | VER-62 |
+| RF-18 | O usuário que esqueceu a senha solicita a recuperação por e-mail, recebendo link temporário de uso único para cadastrar uma nova senha. | B, F | Parcial (F pronto em VER-121, B em VER-120) | VER-119, VER-120, VER-121 |
 
 ### 2.2 Vitrine e catálogo
 
@@ -53,7 +54,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RF-14 | A página do produto (`/produtos/:id`) mostra galeria, preço, estoque, descrição, produtor, média e quantidade de avaliações. | B, F | Implementado (QA em curso) | VER-66 |
 | RF-15 | Na página do produto o cliente escolhe a quantidade (limitada ao estoque) e adiciona à sacola; o clique no card da vitrine leva até ela. | F | Implementado (QA em curso) | VER-66 |
 | RF-16 | O catálogo oferece as categorias (Hortifrúti, Laticínios, Grãos, Pães e Massas, Temperos, Bebidas, Doces, Carnes e Ovos) e as unidades de medida (kg, g, L, ml, un, dz, pct, cx). | B | Implementado | VER-37 |
-| RF-17 | O visitante vê o perfil público do produtor (frontend `/vendedores/:id`, API `GET /vendedores/:id`) com a história da fazenda, práticas, localização geral, reputação, depoimentos e produtos ativos, com links a partir do card e da página do produto. | B, F | Planejado | VER-70 |
+| RF-17 | O visitante vê o perfil público do produtor (frontend `/vendedores/:id`, API `GET /vendedores/:id`) com a história da fazenda, práticas, localização geral, reputação, depoimentos e produtos ativos, com links a partir do card e da página do produto. | B, F | Implementado (QA pendente, VER-73) | VER-70, VER-71, VER-72 |
 
 ### 2.3 Gestão de produtos (Vendedor)
 
@@ -64,7 +65,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RF-22 | O Vendedor só gerencia os próprios produtos. | B | Implementado | VER-39 |
 | RF-23 | O estoque aceita valores decimais e nunca é negativo. | B | Implementado | VER-39 |
 | RF-24 | Ao excluir um produto com histórico de vendas, ele é apenas desativado. | B | Implementado | VER-39 |
-| RF-25 | A foto do produto é enviada do computador direto para o armazenamento em nuvem (Cloudflare R2), com preview e validação de formato e tamanho (máximo de 5 MB). | B, F | Planejado | VER-86 |
+| RF-25 | A foto do produto é enviada do computador direto para o armazenamento em nuvem (Cloudflare R2), com preview e validação de formato e tamanho (máximo de 5 MB). | B, F | Em desenvolvimento (frontend entregue em VER-88) | VER-86 |
 
 ### 2.4 Carrinho
 
@@ -76,7 +77,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RF-33 | O carrinho aceita produtos de vendedores diferentes. | B | Implementado | VER-40 |
 | RF-34 | O cliente escolhe **Entrega** ou **Retirada** e a forma de pagamento (Cartão, PIX, Dinheiro ou Boleto). | B, F | Implementado | VER-40 |
 | RF-35 | O frete soma a taxa fixa de cada vendedor presente no carrinho, só na modalidade Entrega; em Retirada é R$ 0,00. | B, F | Implementado | VER-40 |
-| RF-36 | O frete passa a ser calculado pela distância de condução (taxa base + km × preço por km), exibido no carrinho, no checkout e no simulador da página do produto, com mapa da rota. | B, F | Planejado | VER-90 |
+| RF-36 | O frete é calculado pelo backend com base na distância de condução (VER-91), exibido no carrinho, checkout e simulador da PDP sem recálculo local, com mapa da rota interativo (Leaflet) carregado sob demanda. | B, F | Implementado (B concluído na VER-91, F em revisão na VER-92) | VER-90 |
 
 ### 2.5 Checkout e pedidos do cliente
 
@@ -94,11 +95,11 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 |---|---|:-:|---|---|
 | RF-50 | O Vendedor lista os pedidos que contêm produtos seus, com filtro por status, e vê o subtotal da sua parte. | B, F | Implementado | VER-41 |
 | RF-51 | O Vendedor vê o contador de pedidos pendentes no cabeçalho. | B, F | Implementado | VER-41 |
-| RF-52 | Só o Vendedor altera o status: `ABERTA → FINALIZADA` ou `ABERTA → CANCELADA`. Estados finais não mudam. | B, F | Implementado | VER-41 |
-| RF-53 | Ao cancelar um pedido, o estoque dos itens é devolvido. | B | Implementado | VER-41 |
-| RF-54 | O Vendedor tem página de detalhe do pedido (`/vendedor/pedidos/:id`) com linha do tempo, dados do cliente e rota de entrega. | B, F | Planejado | VER-94 |
-| RF-55 | O workflow do pedido ganha as etapas Recebido, Em Preparação, A Caminho e Concluído. | B, F | Planejado | VER-94 |
-| RF-56 | O Vendedor propõe ajuste de itens ou pesagem, e o cliente aprova ou recusa por um banner no histórico; não há alteração unilateral. | B, F | Planejado | VER-94 |
+| RF-52 | Só o Vendedor altera o status, seguindo a máquina de estados do pedido (RF-55). `FINALIZADA` e `CANCELADA` são finais. | B, F | Implementado | VER-41, VER-95, VER-96 |
+| RF-53 | Ao cancelar um pedido, o estoque dos itens é devolvido uma única vez, mesmo com cancelamentos simultâneos. | B | Implementado | VER-41, VER-95 |
+| RF-54 | O Vendedor tem página de detalhe do pedido (`/vendedor/pedidos/:id`) com linha do tempo, dados do cliente e rota de entrega. | B, F | Parcial (página pronta; o mapa da rota entra com a VER-92, hoje é exibido o endereço) | VER-95, VER-96 |
+| RF-55 | O workflow do pedido ganha as etapas Recebido (`ABERTA`), Em Preparação, A Caminho (só Entrega) e Concluído (`FINALIZADA`). | B, F | Implementado | VER-95, VER-96 |
+| RF-56 | O Vendedor propõe ajuste de quantidade ou pesagem, e o cliente aprova ou recusa por um banner no histórico; não há alteração unilateral. Aceitar atualiza quantidades, total, pagamento e estoque; recusar cancela o pedido. | B, F | Implementado | VER-95, VER-96 |
 | RF-57 | O Vendedor recebe e-mail de novo pedido e o cliente recebe e-mail a cada atualização de status. | B | Planejado | VER-82 |
 
 ### 2.7 Avaliações
@@ -125,9 +126,9 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 
 | ID | Requisito | Camada | Estado | Ref. |
 |---|---|:-:|---|---|
-| RF-80 | Falhas de rota, de carregamento ou de API mostram uma tela de erro amigável, e rotas inexistentes mostram uma página 404; nunca uma tela em branco. | F | Planejado | VER-55 |
-| RF-81 | Componentes comuns (paginação, confirmação, seletor de quantidade, estado vazio e abas da conta) são centralizados e reutilizados. | F | Planejado | VER-48 |
-| RF-82 | Todas as páginas carregam dados por data loaders do React Router. | F | Parcial (Home, Carrinho e Produto) | VER-51 |
+| RF-80 | Falhas de rota, de carregamento ou de API mostram uma tela de erro amigável, e rotas inexistentes mostram uma página 404; nunca uma tela em branco. | F | Implementado (QA pendente, VER-57) | VER-53, VER-55 |
+| RF-81 | Componentes comuns (paginação, confirmação, seletor de quantidade, estado vazio e abas da conta) são centralizados e reutilizados. | F | Implementado (QA pendente, VER-50) | VER-48, VER-49 |
+| RF-82 | Todas as páginas carregam dados por data loaders do React Router. | F | Implementado | VER-51, VER-53 |
 
 ---
 
@@ -139,25 +140,27 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RNF-02 | Segurança | Rotas privadas exigem JWT válido (401 sem token) e rotas de Vendedor validam o papel (403). | Implementado |
 | RNF-03 | Segurança | O JWT fica em cookie `HttpOnly` (`Secure` em produção, `SameSite`), inacessível por `document.cookie` e `localStorage`; o Axios envia com `withCredentials`. | Em desenvolvimento (VER-74) |
 | RNF-04 | Segurança | O CORS libera apenas as origens configuradas em `CORS_ORIGIN`. | Implementado |
-| RNF-05 | Segurança | Upload de imagens por URL assinada e temporária, sem passar o arquivo pelo servidor da API. | Planejado (VER-86) |
+| RNF-05 | Segurança | Upload de imagens por URL assinada e temporária, sem passar o arquivo pelo servidor da API. | Em desenvolvimento (frontend entregue em VER-88) |
 | RNF-06 | Integridade | Operações que mexem em estoque ou em várias tabelas são transacionais, com bloqueio de escrita no produto para evitar venda acima do estoque. | Implementado |
 | RNF-07 | Integridade | Toda entrada é validada com Zod; erros de validação voltam como 400 com a lista de campos inválidos. | Implementado |
 | RNF-08 | Integridade | O histórico de vendas é preservado: produtos vendidos não são apagados e o preço unitário é gravado no item. | Implementado |
 | RNF-09 | Confiabilidade | Erros inesperados retornam 500 sem expor detalhes internos. | Implementado |
 | RNF-10 | Usabilidade | A interface é mobile-first (a partir de 375 px), com áreas de toque de no mínimo 44 px. | Implementado |
-| RNF-11 | Usabilidade | Estados de carregamento (esqueletos), vazio e erro estão presentes nas telas principais. | Parcial (VER-55, VER-48) |
-| RNF-12 | Desempenho | Os dados da página são carregados em paralelo antes da exibição (data loaders), sem cascata de requisições. | Parcial (VER-51) |
+| RNF-11 | Usabilidade | Estados de carregamento (esqueletos), vazio e erro estão presentes nas telas principais. | Implementado (QA pendente em VER-50 e VER-57) |
+| RNF-12 | Desempenho | Os dados da página são carregados em paralelo antes da exibição (data loaders), sem cascata de requisições. | Implementado (VER-51, VER-53) |
 | RNF-13 | Desempenho | Listagens são paginadas no servidor. | Implementado |
+| RNF-25 | Desempenho | As páginas públicas (Home e detalhe do produto) têm CLS (Cumulative Layout Shift) abaixo de 0,1 no carregamento e na navegação da vitrine, medido no Chrome com Slow 4G e cache desativado (CT-11). | Implementado (VER-118) |
 | RNF-14 | Manutenibilidade | TypeScript em modo `strict`, sem `any`, com Biome; `npm run check` deve passar antes do Pull Request. | Implementado |
 | RNF-15 | Manutenibilidade | Camadas separadas no backend (rota, controller, service, repository) e componentes por domínio no frontend. | Implementado |
 | RNF-16 | Manutenibilidade | Commits no padrão Conventional Commits com o ID da tarefa, validados por Commitlint e Husky. | Implementado |
-| RNF-17 | Documentação | A API é documentada em OpenAPI/Swagger (`/docs`, `/api-docs`, `/api-docs.json`). | Parcial (faltam logout e avaliações) |
+| RNF-17 | Documentação | A API é documentada em OpenAPI/Swagger, com interface em `/docs` e especificação em `/docs.json`, cobrindo todas as rotas ativas. | Implementado (VER-101) |
 | RNF-18 | Testabilidade | Há testes automatizados do caminho feliz do fluxo principal, executados no pipeline e com instrução de execução local. | Implementado (VER-17): testes unitários (VER-103), E2E do caminho feliz (VER-104) e pipeline de CI no GitHub Actions (VER-105), que bloqueia o merge quando falham |
-| RNF-19 | Implantação | Backend e frontend rodam em containers Docker na VPS; o backend aplica as migrations ao iniciar. | Implementado (VER-45) |
+| RNF-19 | Implantação | Backend e frontend rodam em containers Docker na VPS, em dois ambientes (homologação, na `main`, e produção, na `prod`). A imagem só é publicada e implantada com o CI verde; o backend aplica as migrations ao iniciar. | Implementado (VER-45, VER-100, VER-102 e VER-105) |
 | RNF-20 | Implantação | O schema do banco evolui apenas por migrations versionadas. | Implementado |
 | RNF-21 | Observabilidade | Cada requisição HTTP é registrada com método, URL, status e duração. | Implementado |
 | RNF-22 | Idioma | Interface, mensagens de erro, comentários e documentação em português do Brasil. | Implementado |
-| RNF-23 | Custo | Serviços externos devem caber nas cotas gratuitas: Resend (3.000 e-mails/mês), Cloudflare R2 (10 GB), ViaCEP, OpenRouteService e OpenStreetMap. | Planejado |
+| RNF-23 | Custo | Serviços externos devem caber nas cotas gratuitas: Resend (3.000 e-mails/mês), Cloudflare R2 (10 GB), ViaCEP, OpenRouteService (consumido estritamente pelo backend, sem credenciais no cliente) e OpenStreetMap. | Em andamento |
+| RNF-24 | Observabilidade | A API expõe `GET /health` e `GET /ready` (este confere o banco). A disponibilidade da aplicação e da API de cada ambiente é verificada a cada 15 minutos por um workflow agendado, que falha e notifica quando algo está fora do ar. | Implementado (VER-98, VER-102 e VER-105) |
 
 ---
 

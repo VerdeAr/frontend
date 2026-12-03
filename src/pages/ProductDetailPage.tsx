@@ -1,12 +1,20 @@
 import {
+	AlertCircle,
 	ArrowLeft,
 	CheckCircle2,
 	ChevronRight,
 	PackageSearch,
+	RefreshCw,
 	RotateCcw,
 } from "lucide-react";
 import { useState } from "react";
-import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
+import {
+	Link,
+	useLoaderData,
+	useLocation,
+	useNavigate,
+	useRevalidator,
+} from "react-router";
 import {
 	ProductActionsBar,
 	ProductGallery,
@@ -21,10 +29,12 @@ import { useCartStore } from "@/stores/cart.store";
 import { useChatStore } from "@/stores/chat.store";
 
 export default function ProductDetailPage() {
-	const { product, neighborhoods, error } =
+	const { product, neighborhoods, error, errorStatus } =
 		useLoaderData<ProductDetailLoaderData>();
 	const navigate = useNavigate();
 	const location = useLocation();
+	const revalidator = useRevalidator();
+	const isRevalidating = revalidator.state === "loading";
 
 	const [quantity, setQuantity] = useState(1);
 	const [isAdding, setIsAdding] = useState(false);
@@ -85,29 +95,52 @@ export default function ProductDetailPage() {
 		}
 	};
 
-	// Estado de Erro ou Produto Não Encontrado
+	// Estado de Erro de Conexão ou Produto Não Encontrado
 	if (error || !product) {
+		const isNotFound = errorStatus === 404 || (!error && !product);
+
 		return (
 			<div className="flex w-full flex-col items-center justify-center rounded-3xl border border-dashed border-border/80 bg-card/60 p-8 py-16 text-center my-8">
 				<div className="flex size-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-4">
-					<PackageSearch className="size-8" />
+					{isNotFound ? (
+						<PackageSearch className="size-8" />
+					) : (
+						<AlertCircle className="size-8" />
+					)}
 				</div>
 				<h1 className="text-lg font-bold text-foreground sm:text-xl mb-1">
-					Produto não encontrado
+					{isNotFound ? "Produto não encontrado" : "Erro ao carregar o produto"}
 				</h1>
 				<p className="max-w-md text-xs sm:text-sm text-muted-foreground mb-6">
 					{error ||
-						"O produto que você procura não está mais disponível ou foi desativado pelo produtor."}
+						(isNotFound
+							? "O produto que você procura não está mais disponível ou foi desativado pelo produtor."
+							: "Não foi possível carregar as informações do produto no momento. Verifique sua conexão e tente novamente.")}
 				</p>
-				<Button
-					type="button"
-					variant="outline"
-					onClick={() => navigate("/")}
-					className="h-11 rounded-2xl px-5 text-sm font-medium gap-2 border-border/80 hover:bg-muted/60"
-				>
-					<RotateCcw className="size-4" />
-					<span>Voltar ao Catálogo</span>
-				</Button>
+				<div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+					{!isNotFound && (
+						<Button
+							type="button"
+							onClick={() => revalidator.revalidate()}
+							disabled={isRevalidating}
+							className="h-11 w-full sm:w-auto rounded-2xl px-5 text-sm font-medium gap-2"
+						>
+							<RefreshCw
+								className={`size-4 ${isRevalidating ? "animate-spin" : ""}`}
+							/>
+							<span>{isRevalidating ? "Tentando..." : "Tentar novamente"}</span>
+						</Button>
+					)}
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => navigate("/")}
+						className="h-11 w-full sm:w-auto rounded-2xl px-5 text-sm font-medium gap-2 border-border/80 hover:bg-muted/60"
+					>
+						<RotateCcw className="size-4" />
+						<span>Voltar ao Catálogo</span>
+					</Button>
+				</div>
 			</div>
 		);
 	}
@@ -205,6 +238,7 @@ export default function ProductDetailPage() {
 
 					{/* Simulador de Frete com Produtor */}
 					<ProductShippingSimulator
+						sellerId={product.seller_id}
 						sellerFixedShippingRate={product.seller?.user?.fixed_shipping_rate}
 						neighborhoods={neighborhoods}
 					/>

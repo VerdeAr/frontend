@@ -2,7 +2,23 @@ export type UserRole = "CLIENTE" | "VENDEDOR";
 
 export type DeliveryType = "ENTREGA" | "RETIRADA";
 
-export type SaleStatus = "ABERTA" | "FINALIZADA" | "CANCELADA";
+/**
+ * Status do pedido (RF-52 e RF-55). AGUARDANDO_APROVACAO_CLIENTE só é alcançado
+ * pela proposta de ajuste do vendedor e só sai pela resposta do cliente (RF-56).
+ */
+export type SaleStatus =
+	| "ABERTA"
+	| "EM_PREPARACAO"
+	| "A_CAMINHO"
+	| "AGUARDANDO_APROVACAO_CLIENTE"
+	| "FINALIZADA"
+	| "CANCELADA";
+
+/** Status que o vendedor pode definir diretamente pelo PATCH de status. */
+export type SellerTargetStatus = Exclude<
+	SaleStatus,
+	"ABERTA" | "AGUARDANDO_APROVACAO_CLIENTE"
+>;
 
 export type ChatStatus = "ATIVO" | "FINALIZADO";
 
@@ -42,6 +58,12 @@ export interface Seller {
 	description?: string | null;
 	cnpj?: string | null;
 	farm_name?: string | null;
+	fixed_shipping_rate?: number | string | null;
+	shipping_base_fee?: number | string | null;
+	shipping_price_per_km?: number | string | null;
+	max_delivery_radius_km?: number | string | null;
+	latitude?: number | string | null;
+	longitude?: number | string | null;
 	user?: Partial<User> | null;
 	created_at?: string;
 	updated_at?: string;
@@ -64,11 +86,24 @@ export interface User {
 	cpf?: string | null;
 	phone?: string | null;
 	address?: string | null;
+	cep?: string | null;
+	zip_code?: string | null;
+	street?: string | null;
+	number?: string | null;
+	complement?: string | null;
+	city?: string | null;
+	state?: string | null;
 	neighborhood_id?: string | null;
-	neighborhood?: Neighborhood | null;
+	neighborhood?: Neighborhood | string | null;
+	neighborhood_name?: string | null;
 	role: UserRole;
 	is_active: boolean;
 	fixed_shipping_rate?: number | null;
+	shipping_base_fee?: number | string | null;
+	shipping_price_per_km?: number | string | null;
+	max_delivery_radius_km?: number | string | null;
+	latitude?: number | string | null;
+	longitude?: number | string | null;
 	last_seen?: string | null;
 	seller?: Seller | null;
 	created_at?: string;

@@ -64,9 +64,12 @@ export function Header() {
 					className="flex items-center gap-2 transition-opacity hover:opacity-90 shrink-0"
 					aria-label="Verdear Home"
 				>
+					{/* width/height intrínsecos reservam o espaço antes do carregamento (CLS, VER-118) */}
 					<img
 						src="/images/logo-transparent.webp"
 						alt="Verdear"
+						width={600}
+						height={275}
 						className="h-10 w-auto object-contain"
 					/>
 				</Link>

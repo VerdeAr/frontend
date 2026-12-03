@@ -1,5 +1,7 @@
 import { AlertCircle, ShoppingBag, Sprout, Store } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
+import { StarRatingDisplay } from "@/components/reviews";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatBRL, formatStock } from "@/lib/formatters";
@@ -25,6 +27,7 @@ export function ProductCard({
 
 	const isOutOfStock = product.stock <= 0 || !product.is_active;
 	const isLowStock = !isOutOfStock && product.stock <= 5;
+	const sellerId = product.seller?.id || product.seller_id;
 	const sellerName =
 		product.seller?.farm_name || product.seller?.user?.name || "Produtor Local";
 
@@ -108,15 +111,37 @@ export function ProductCard({
 			<div className="flex flex-1 flex-col justify-between p-3 sm:p-4 gap-3">
 				<div>
 					{/* Nome do Produtor / Fazenda */}
-					<div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-						<Store className="size-3.5 shrink-0 text-emerald-600/80 dark:text-emerald-400/80" />
-						<span className="truncate font-medium">{sellerName}</span>
+					<div className="mb-1 flex items-center">
+						{sellerId ? (
+							<Link
+								to={`/vendedores/${sellerId}`}
+								onClick={(event) => event.stopPropagation()}
+								className="relative z-2 inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-muted-foreground transition-colors hover:text-emerald-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:text-emerald-400"
+							>
+								<Store className="size-3.5 shrink-0 text-emerald-600/80 dark:text-emerald-400/80" />
+								<span className="truncate font-medium">{sellerName}</span>
+							</Link>
+						) : (
+							<div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+								<Store className="size-3.5 shrink-0 text-emerald-600/80 dark:text-emerald-400/80" />
+								<span className="truncate font-medium">{sellerName}</span>
+							</div>
+						)}
 					</div>
 
 					{/* Título do Produto */}
 					<h3 className="line-clamp-2 text-sm sm:text-base font-semibold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug">
 						{product.name}
 					</h3>
+
+					{/* Avaliação e Reputação do Produto */}
+					<div className="mt-1.5 flex items-center">
+						<StarRatingDisplay
+							rating={product.average_rating}
+							reviewCount={product.review_count}
+							size="sm"
+						/>
+					</div>
 				</div>
 
 				{/* Preço, Unidade e Botão de Ação */}

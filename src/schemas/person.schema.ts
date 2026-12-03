@@ -8,6 +8,13 @@ export const updateProfileSchema = z.object({
 	phone: z.string().max(20).optional().or(z.literal("")),
 	address: z.string().max(255).optional().or(z.literal("")),
 	neighborhood_id: z.string().optional().or(z.literal("")),
+	cep: z.string().max(9).optional().or(z.literal("")),
+	street: z.string().max(255).optional().or(z.literal("")),
+	number: z.string().max(20).optional().or(z.literal("")),
+	complement: z.string().max(100).optional().or(z.literal("")),
+	neighborhood: z.string().max(100).optional().or(z.literal("")),
+	city: z.string().max(100).optional().or(z.literal("")),
+	state: z.string().max(2).optional().or(z.literal("")),
 
 	// Campos opcionais do Vendedor Rural
 	farm_name: z.string().max(150).optional().or(z.literal("")),
@@ -42,3 +49,75 @@ export const updateShippingRateSchema = z.object({
 export type UpdateShippingRateFormData = z.infer<
 	typeof updateShippingRateSchema
 >;
+
+export const updateShippingSchema = z
+	.object({
+		shipping_type: z.enum(["FIXO", "CALCULADO"]),
+		fixed_shipping_rate: z
+			.number()
+			.min(0, "A taxa de frete não pode ser negativa")
+			.nullable()
+			.optional(),
+		shipping_base_fee: z
+			.number()
+			.min(0, "A taxa base não pode ser negativa")
+			.nullable()
+			.optional(),
+		shipping_price_per_km: z
+			.number()
+			.min(0, "O preço por km não pode ser negativo")
+			.nullable()
+			.optional(),
+		max_delivery_radius_km: z
+			.number()
+			.min(1, "O raio de atendimento deve ser de pelo menos 1 km")
+			.nullable()
+			.optional(),
+		latitude: z.number().nullable().optional(),
+		longitude: z.number().nullable().optional(),
+	})
+	.superRefine((data, ctx) => {
+		if (data.shipping_type === "FIXO") {
+			if (
+				data.fixed_shipping_rate == null ||
+				Number.isNaN(data.fixed_shipping_rate)
+			) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: "Informe a taxa fixa de entrega",
+					path: ["fixed_shipping_rate"],
+				});
+			}
+		} else if (data.shipping_type === "CALCULADO") {
+			if (
+				data.shipping_base_fee == null ||
+				Number.isNaN(data.shipping_base_fee)
+			) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: "Informe a taxa base de entrega",
+					path: ["shipping_base_fee"],
+				});
+			}
+			if (
+				data.shipping_price_per_km == null ||
+				Number.isNaN(data.shipping_price_per_km)
+			) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: "Informe o preço por quilômetro",
+					path: ["shipping_price_per_km"],
+				});
+			}
+			if (data.latitude == null || data.longitude == null) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message:
+						"Marque a localização da sua propriedade rural no mapa ou utilize sua localização atual",
+					path: ["latitude"],
+				});
+			}
+		}
+	});
+
+export type UpdateShippingFormData = z.infer<typeof updateShippingSchema>;

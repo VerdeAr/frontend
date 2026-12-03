@@ -1,4 +1,5 @@
 import { ArrowRight, Loader2, ShieldCheck, Sprout } from "lucide-react";
+import { Link } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { formatBRL } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ export interface CheckoutSummaryCardProps {
 	total: number;
 	deliveryType: DeliveryType | null;
 	isSubmitting: boolean;
+	disabled?: boolean;
 	onSubmitOrder: () => void;
 	errorMessage: string | null;
 }
@@ -22,6 +24,7 @@ export function CheckoutSummaryCard({
 	total,
 	deliveryType,
 	isSubmitting,
+	disabled = false,
 	onSubmitOrder,
 	errorMessage,
 }: CheckoutSummaryCardProps) {
@@ -87,8 +90,18 @@ export function CheckoutSummaryCard({
 
 			{/* Error banner */}
 			{errorMessage && (
-				<div className="rounded-2xl bg-destructive/10 border border-destructive/20 p-3 text-xs text-destructive">
-					{errorMessage}
+				<div className="rounded-2xl bg-destructive/10 border border-destructive/20 p-3 text-xs text-destructive flex flex-col gap-1.5">
+					<p>{errorMessage}</p>
+					{(errorMessage.toLowerCase().includes("endereço") ||
+						errorMessage.toLowerCase().includes("endereco") ||
+						errorMessage.toLowerCase().includes("perfil")) && (
+						<Link
+							to="/minha-conta?aba=profile"
+							className="font-bold underline text-foreground hover:opacity-80 inline-flex items-center gap-1"
+						>
+							<span>Completar endereço no perfil →</span>
+						</Link>
+					)}
 				</div>
 			)}
 
@@ -96,7 +109,7 @@ export function CheckoutSummaryCard({
 			<button
 				type="button"
 				onClick={onSubmitOrder}
-				disabled={isSubmitting}
+				disabled={isSubmitting || disabled}
 				className={cn(
 					buttonVariants({ variant: "default" }),
 					"w-full h-12 text-sm font-semibold rounded-2xl shadow-xs transition-transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed",

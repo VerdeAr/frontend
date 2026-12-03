@@ -1,8 +1,6 @@
 import {
 	AlertCircle,
 	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
 	FilterX,
 	RefreshCw,
 	Sparkles,
@@ -10,7 +8,6 @@ import {
 import { useCallback, useState } from "react";
 import {
 	useLoaderData,
-	useLocation,
 	useNavigate,
 	useNavigation,
 	useRevalidator,
@@ -22,14 +19,16 @@ import {
 	ProductGrid,
 	SearchBar,
 } from "@/components/catalog";
+import { PaginationControls } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import type { HomeLoaderData } from "@/router/loaders";
+import { parsePageParam } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
+import { type HomeLoaderData, PRODUCTS_PAGE_SIZE } from "@/router/loaders";
 import { useAuthStore, useCartStore } from "@/stores";
 import type { Product } from "@/types";
 
 export default function Home() {
 	const navigate = useNavigate();
-	const location = useLocation();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const navigation = useNavigation();
 	const revalidator = useRevalidator();
@@ -38,14 +37,21 @@ export default function Home() {
 	const { categories, products, totalProducts, totalPages, error } =
 		useLoaderData<HomeLoaderData>();
 
-	// Estado derivado de navegação do React Router
-	const isLoadingProducts = navigation.state === "loading";
+	// Só é carregamento do catálogo quando o destino é a própria Home. Ao abrir um produto,
+	// a grade continua como está até a nova página entrar (evita salto, VER-118).
+	const pendingLocation =
+		navigation.state === "loading" ? navigation.location : undefined;
+	const isLoadingProducts = pendingLocation?.pathname === "/";
 
-	// Filtros sincronizados com a URL
-	const currentCategory = searchParams.get("categoria") || null;
-	const currentSearch = searchParams.get("q") || "";
-	const currentPage =
-		Number.parseInt(searchParams.get("pagina") || "1", 10) || 1;
+	// Filtros sincronizados com a URL. Durante o carregamento, já mostram a URL de destino,
+	// para a barra de filtros mudar no clique e não quando os dados chegam (VER-118).
+	const displayParams =
+		isLoadingProducts && pendingLocation
+			? new URLSearchParams(pendingLocation.search)
+			: searchParams;
+	const currentCategory = displayParams.get("categoria") || null;
+	const currentSearch = displayParams.get("q") || "";
+	const currentPage = parsePageParam(displayParams.get("pagina"));
 
 	// Feedback temporário de adição ao carrinho
 	const [cartFeedback, setCartFeedback] = useState<string | null>(null);
@@ -106,7 +112,7 @@ export default function Home() {
 	const handleAddToCart = async (product: Product) => {
 		const { isAuthenticated } = useAuthStore.getState();
 		if (!isAuthenticated) {
-			navigate("/login", { state: { from: location } });
+			navigate("/login", { state: { from: `/produtos/${product.id}` } });
 			return;
 		}
 
@@ -159,9 +165,15 @@ export default function Home() {
 						</p>
 					</div>
 
-					{/* Contador de produtos */}
-					{!isLoadingProducts && !error && (
-						<div className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap self-start sm:self-auto font-medium">
+					{/* Contador de produtos: fica invisível no carregamento, mas mantém o espaço (VER-118) */}
+					{!error && (
+						<div
+							aria-hidden={isLoadingProducts}
+							className={cn(
+								"text-xs sm:text-sm text-muted-foreground whitespace-nowrap self-start sm:self-auto font-medium",
+								isLoadingProducts && "invisible",
+							)}
+						>
 							{totalProducts}{" "}
 							{totalProducts === 1
 								? "produto disponível"
@@ -240,57 +252,25 @@ export default function Home() {
 					<ProductGrid
 						products={products}
 						isLoading={isLoadingProducts}
-						skeletonCount={8}
+						// Mesma quantidade de cards da página atual, para a grade não mudar de altura
+						skeletonCount={products.length || PRODUCTS_PAGE_SIZE}
 						onAddToCart={handleAddToCart}
 						onProductClick={handleProductClick}
 						onResetFilters={handleResetFilters}
 					/>
 				)}
 
-				{/* Paginação Mobile-First */}
-				{totalPages > 1 && !isLoadingProducts && !error && (
-					<nav
-						aria-label="Paginação do catálogo"
-						className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border/60 pt-6"
-					>
-						<p className="text-xs sm:text-sm text-muted-foreground order-2 sm:order-1">
-							Página{" "}
-							<span className="font-semibold text-foreground">
-								{currentPage}
-							</span>{" "}
-							de{" "}
-							<span className="font-semibold text-foreground">
-								{totalPages}
-							</span>{" "}
-							<span className="hidden sm:inline">
-								({totalProducts} produtos no total)
-							</span>
-						</p>
-
-						<div className="flex items-center gap-2 order-1 sm:order-2 w-full sm:w-auto justify-between sm:justify-end">
-							<Button
-								type="button"
-								variant="outline"
-								disabled={currentPage <= 1}
-								onClick={() => handlePageChange(currentPage - 1)}
-								className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
-							>
-								<ChevronLeft className="size-4" />
-								<span>Anterior</span>
-							</Button>
-
-							<Button
-								type="button"
-								variant="outline"
-								disabled={currentPage >= totalPages}
-								onClick={() => handlePageChange(currentPage + 1)}
-								className="h-11 rounded-2xl px-4 text-xs sm:text-sm font-medium gap-1.5 flex-1 sm:flex-initial"
-							>
-								<span>Próxima</span>
-								<ChevronRight className="size-4" />
-							</Button>
-						</div>
-					</nav>
+				{/* Paginação Mobile-First (mantida montada durante carregamento para evitar CLS, VER-118) */}
+				{!error && (
+					<PaginationControls
+						currentPage={currentPage}
+						totalPages={totalPages}
+						totalItems={totalProducts}
+						itemLabel="produtos"
+						ariaLabel="Paginação do catálogo"
+						isLoading={isLoadingProducts}
+						onPageChange={handlePageChange}
+					/>
 				)}
 			</section>
 

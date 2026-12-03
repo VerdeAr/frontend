@@ -36,6 +36,13 @@ export const registerFormSchema = z
 		phone: z.string().max(20).optional().or(z.literal("")),
 		address: z.string().max(255).optional().or(z.literal("")),
 		neighborhood_id: z.string().optional().or(z.literal("")),
+		cep: z.string().max(9).optional().or(z.literal("")),
+		street: z.string().max(255).optional().or(z.literal("")),
+		number: z.string().max(20).optional().or(z.literal("")),
+		complement: z.string().max(100).optional().or(z.literal("")),
+		neighborhood: z.string().max(100).optional().or(z.literal("")),
+		city: z.string().max(100).optional().or(z.literal("")),
+		state: z.string().max(2).optional().or(z.literal("")),
 
 		// Campos específicos para Vendedor Rural
 		description: z.string().max(500).optional().or(z.literal("")),
@@ -67,3 +74,31 @@ export const registerFormSchema = z
 	);
 
 export type RegisterFormData = z.infer<typeof registerFormSchema>;
+
+export const forgotPasswordSchema = z.object({
+	email: z
+		.string()
+		.min(1, "E-mail é obrigatório")
+		.email("Insira um endereço de e-mail válido"),
+});
+
+export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+	.object({
+		token: z.string().min(1, "Token de recuperação é obrigatório"),
+		new_password: z
+			.string()
+			.min(1, "Nova senha é obrigatória")
+			.min(6, "A nova senha deve ter no mínimo 6 caracteres"),
+		confirm_password: z
+			.string()
+			.min(1, "Confirmação de senha é obrigatória")
+			.min(6, "A confirmação de senha deve ter no mínimo 6 caracteres"),
+	})
+	.refine((data) => data.new_password === data.confirm_password, {
+		message: "As senhas não coincidem",
+		path: ["confirm_password"],
+	});
+
+export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;

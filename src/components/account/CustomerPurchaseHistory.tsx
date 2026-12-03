@@ -1,63 +1,39 @@
 import {
 	AlertCircle,
 	CheckCircle2,
-	Clock,
 	ExternalLink,
 	Loader2,
 	ShoppingBag,
 	Sprout,
+	Star,
 	Store,
 	Truck,
-	XCircle,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/common";
+import { SaleStatusBadge } from "@/components/orders";
+import { ReviewOrderModal } from "@/components/reviews";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { formatBRL, formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { saleService } from "@/services/sale.service";
-import type { SaleResponse, SaleStatus } from "@/types";
-
-function renderStatusBadge(status: SaleStatus) {
-	switch (status) {
-		case "FINALIZADA":
-			return (
-				<Badge
-					variant="secondary"
-					className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 gap-1.5 py-1 text-xs font-semibold"
-				>
-					<CheckCircle2 className="size-3.5" />
-					<span>Concluída</span>
-				</Badge>
-			);
-		case "CANCELADA":
-			return (
-				<Badge
-					variant="destructive"
-					className="bg-destructive/15 text-destructive border border-destructive/30 gap-1.5 py-1 text-xs font-semibold"
-				>
-					<XCircle className="size-3.5" />
-					<span>Cancelada</span>
-				</Badge>
-			);
-		default:
-			return (
-				<Badge
-					variant="secondary"
-					className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 gap-1.5 py-1 text-xs font-semibold"
-				>
-					<Clock className="size-3.5" />
-					<span>Aguardando preparo</span>
-				</Badge>
-			);
-	}
-}
+import type { SaleResponse } from "@/types";
+import { AdjustmentApprovalBanner } from "./AdjustmentApprovalBanner";
 
 export function CustomerPurchaseHistory() {
 	const [purchases, setPurchases] = useState<SaleResponse[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [selectedSaleToReview, setSelectedSaleToReview] =
+		useState<SaleResponse | null>(null);
+	const [reviewedSaleIds, setReviewedSaleIds] = useState<Set<string>>(
+		new Set(),
+	);
+	// Confirmação exibida no card depois que o cliente responde a um ajuste
+	const [adjustmentMessages, setAdjustmentMessages] = useState<
+		Record<string, string>
+	>({});
 
 	useEffect(() => {
 		let isMounted = true;
@@ -87,6 +63,34 @@ export function CustomerPurchaseHistory() {
 		};
 	}, []);
 
+	const handleAdjustmentResponded = (
+		updatedSale: SaleResponse,
+		accepted: boolean,
+	) => {
+		// Mescla para manter campos que a resposta não traz (ex.: avaliação)
+		setPurchases((prev) =>
+			prev.map((purchase) =>
+				purchase.id === updatedSale.id
+					? { ...purchase, ...updatedSale, pending_adjustment: null }
+					: purchase,
+			),
+		);
+		setAdjustmentMessages((prev) => ({
+			...prev,
+			[updatedSale.id]: accepted
+				? "Ajuste aceito. Os novos valores já valem para o seu pedido."
+				: "Pedido cancelado. Os produtos voltaram para o estoque do produtor.",
+		}));
+	};
+
+	const handleReviewSuccess = (saleId: string) => {
+		setReviewedSaleIds((prev) => {
+			const updated = new Set(prev);
+			updated.add(saleId);
+			return updated;
+		});
+	};
+
 	if (isLoading) {
 		return (
 			<div className="flex min-h-64 items-center justify-center py-12">
@@ -113,27 +117,15 @@ export function CustomerPurchaseHistory() {
 
 	if (purchases.length === 0) {
 		return (
-			<div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-				<div className="flex size-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-4">
-					<ShoppingBag className="size-8" />
-				</div>
-				<h3 className="text-lg font-bold text-foreground mb-1">
-					Nenhuma compra realizada ainda
-				</h3>
-				<p className="text-sm text-muted-foreground max-w-sm mb-6">
-					Explore nossos produtores locais e faça seu primeiro pedido de
-					alimentos frescos e sustentáveis.
-				</p>
-				<Link
-					to="/#produtos"
-					className={cn(
-						buttonVariants({ variant: "default" }),
-						"h-11 px-6 font-semibold",
-					)}
-				>
-					Ver Catálogo de Produtos
-				</Link>
-			</div>
+			<EmptyState
+				icon={<ShoppingBag className="size-8" />}
+				title="Nenhuma compra realizada ainda"
+				message="Explore nossos produtores locais e faça seu primeiro pedido de alimentos frescos e sustentáveis."
+				action={{
+					label: "Ver Catálogo de Produtos",
+					to: "/#produtos",
+				}}
+			/>
 		);
 	}
 
@@ -152,6 +144,11 @@ export function CustomerPurchaseHistory() {
 				{purchases.map((purchase) => {
 					const paymentMethodName =
 						purchase.payments?.[0]?.payment_method || "Não especificado";
+					const isFinalized = purchase.status === "FINALIZADA";
+					const isAlreadyReviewed =
+						Boolean(purchase.is_reviewed) ||
+						Boolean(purchase.review) ||
+						reviewedSaleIds.has(purchase.id);
 
 					return (
 						<div
@@ -173,9 +170,34 @@ export function CustomerPurchaseHistory() {
 								</div>
 
 								<div className="flex items-center gap-2 self-start sm:self-auto">
-									{renderStatusBadge(purchase.status)}
+									<SaleStatusBadge
+										status={purchase.status}
+										audience="customer"
+									/>
 								</div>
 							</div>
+
+							{purchase.status === "AGUARDANDO_APROVACAO_CLIENTE" &&
+								purchase.pending_adjustment && (
+									<AdjustmentApprovalBanner
+										saleId={purchase.id}
+										adjustment={purchase.pending_adjustment}
+										onResponded={handleAdjustmentResponded}
+									/>
+								)}
+
+							{adjustmentMessages[purchase.id] && (
+								<p
+									role="status"
+									className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200"
+								>
+									<CheckCircle2
+										className="mt-0.5 size-3.5 shrink-0"
+										aria-hidden="true"
+									/>
+									<span>{adjustmentMessages[purchase.id]}</span>
+								</p>
+							)}
 
 							{/* Delivery & Payment Badges */}
 							<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -243,7 +265,7 @@ export function CustomerPurchaseHistory() {
 							</div>
 
 							{/* Order Card Footer */}
-							<div className="pt-3 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+							<div className="pt-3 border-t border-border/50 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
 								<div className="flex items-baseline gap-2 self-start sm:self-auto">
 									<span className="text-xs text-muted-foreground">
 										Valor Total:
@@ -253,21 +275,51 @@ export function CustomerPurchaseHistory() {
 									</span>
 								</div>
 
-								<Link
-									to={`/pedido-confirmado/${purchase.id}`}
-									className={cn(
-										buttonVariants({ variant: "outline", size: "sm" }),
-										"w-full sm:w-auto h-9 gap-1.5 text-xs font-semibold rounded-xl",
-									)}
-								>
-									<span>Ver Comprovante</span>
-									<ExternalLink className="size-3" />
-								</Link>
+								<div className="flex flex-col sm:flex-row items-center gap-2">
+									{isFinalized &&
+										(isAlreadyReviewed ? (
+											<div className="flex w-full sm:w-auto h-11 sm:h-9 items-center justify-center gap-1.5 px-3 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold border border-emerald-500/25">
+												<CheckCircle2 className="size-3.5 shrink-0" />
+												<span>Avaliado</span>
+											</div>
+										) : (
+											<Button
+												type="button"
+												variant="outline"
+												onClick={() => setSelectedSaleToReview(purchase)}
+												className="w-full sm:w-auto h-11 sm:h-9 gap-1.5 text-xs font-semibold rounded-xl border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
+											>
+												<Star className="size-3.5 fill-amber-400 text-amber-400 shrink-0" />
+												<span>Avaliar compra</span>
+											</Button>
+										))}
+
+									<Link
+										to={`/pedido-confirmado/${purchase.id}`}
+										className={cn(
+											buttonVariants({ variant: "outline", size: "sm" }),
+											"w-full sm:w-auto h-11 sm:h-9 gap-1.5 text-xs font-semibold rounded-xl",
+										)}
+									>
+										<span>Ver Comprovante</span>
+										<ExternalLink className="size-3" />
+									</Link>
+								</div>
 							</div>
 						</div>
 					);
 				})}
 			</div>
+
+			{/* Modal de Avaliação do Pedido */}
+			{selectedSaleToReview && (
+				<ReviewOrderModal
+					isOpen={Boolean(selectedSaleToReview)}
+					onClose={() => setSelectedSaleToReview(null)}
+					sale={selectedSaleToReview}
+					onSuccess={() => handleReviewSuccess(selectedSaleToReview.id)}
+				/>
+			)}
 		</div>
 	);
 }

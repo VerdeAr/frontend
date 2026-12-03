@@ -12,17 +12,17 @@ Telas e fluxos já disponíveis:
 
 | Área | O que existe |
 |---|---|
-| Autenticação | Login e Cadastro (com papel Cliente ou Vendedor e campos de produtor rural), edição de dados, troca de senha. |
+| Autenticação | Login e Cadastro (com papel Cliente ou Vendedor e campos de produtor rural), recuperação e redefinição de senha por e-mail, edição de dados, troca de senha. |
 | Vitrine pública | Home com banner rotativo, busca, filtro por categoria e paginação. Acessível sem login. |
 | Detalhe do produto (PDP) | Página pública `/produtos/:id`, aberta ao clicar no card do produto. Mostra galeria, nome, preço, estoque, descrição, média e quantidade de avaliações, card do produtor, simulador de frete e barra de ações (quantidade e adicionar ao carrinho). |
 | Carrinho | Itens, resumo de valores e seletor de entrega (**Entrega** com frete ou **Retirada**), sincronizados com a API. |
 | Checkout | Resumo, endereço de entrega, forma de pagamento e tela de pedido confirmado com instruções. |
-| Minhas Compras | Histórico de compras do usuário logado. |
+| Minhas Compras | Histórico de compras do usuário logado e avaliação de pedidos finalizados via modal interativo. |
+| Avaliações | Avaliação de compras concluídas com estrelas (`StarRatingInput`), feedback semântico e exibição de reputação nos cards da vitrine e do produtor. |
 | Painel do vendedor | Dentro de Minha Conta: Pedidos Recebidos, Meus Produtos (cadastro, edição e ativar/desativar) e Frete e Entrega. |
 
 Ainda **não implementado** no frontend, embora a API já exista ou esteja modelada:
 
-- **Avaliação pós-venda** (VER-78, em desenvolvimento): a API de avaliações já existe e a PDP já exibe a média e a quantidade de avaliações do produto. Faltam `StarRatingInput`, `ReviewOrderModal` (o cliente avaliar um pedido finalizado) e a exibição da reputação nos cards de produto e no perfil do produtor.
 - **Chat** entre cliente e vendedor (VER-58, em desenvolvimento): o ícone do Header e o link do Footer apontam para `/chat`, que ainda não tem rota.
 - **Busca mobile:** o botão de busca no Header (telas pequenas) aponta para `/produtos/busca`, que também não tem rota.
 
@@ -45,6 +45,7 @@ Essas rotas inexistentes caem em uma página de erro padrão do React Router at�
 | HTTP | Axios com `withCredentials: true` (sessão por cookie HTTP-Only) |
 | Documentos | `cpf-cnpj-validator` |
 | Datas | `date-fns` |
+| Mapas e Rotas | Leaflet.js, `react-leaflet`, OpenStreetMap e OpenRouteService API |
 | Qualidade | Biome |
 | Testes | Vitest + Testing Library (unidade e componentes) e Playwright (E2E) |
 | Git hooks | Husky + Commitlint |
@@ -66,6 +67,15 @@ flowchart LR
 
 O frontend é 100% estático. Em produção, o Nginx serve o `dist/` e todas as rotas desconhecidas voltam para o `index.html`, o que permite ao React Router resolver o caminho. A URL da API é fixada **no build** pela variável `VITE_API_BASEURL`; por isso o pipeline de deploy constrói uma imagem por ambiente, cada uma com a `API_BASE_URL` do seu GitHub Environment.
 
+### Ambientes
+
+| Ambiente | Branch | Aplicação | API consumida |
+|---|---|---|---|
+| Homologação | `main` | https://verdear-dev.pedmesa.com.br | https://api-verdear-dev.pedmesa.com.br |
+| Produção | `prod` | https://verdear.pedmesa.com.br | https://api-verdear.pedmesa.com.br |
+
+O merge na `main` publica e implanta a homologação; o merge na `prod` faz o mesmo na produção. Os dois só ocorrem com o CI verde. Um workflow agendado confere a cada 15 minutos se a aplicação de cada ambiente responde. Os detalhes estão em [CICD.md](CICD.md).
+
 ---
 
 ## 4. Estrutura de pastas
@@ -75,22 +85,26 @@ src/
 ├── main.tsx            # Entrada: StrictMode e RouterProvider
 ├── index.css           # Tailwind e tokens de tema
 ├── components/
-│   ├── account/        # Dados cadastrais, senha, frete do vendedor e histórico de compras
-│   ├── auth/           # LoginForm, RegisterForm, ProtectedRoute e RoleRoute
+│   ├── account/        # AccountTabsNav, dados cadastrais, senha, frete do vendedor e histórico de compras
+│   ├── auth/           # LoginForm, RegisterForm, ForgotPasswordForm, ResetPasswordForm, ProtectedRoute e RoleRoute
 │   ├── cart/           # CartItemList, CartItemRow, CartSummary, DeliverySelector, CartBadge
 │   ├── catalog/        # ProductGrid, ProductCard, CategorySelector, SearchBar, HeroBannerCarousel
 │   ├── checkout/       # CheckoutSummaryCard, DeliveryAddressCard, PaymentMethodSelector, OrderItemsList
-│   ├── layout/         # RootLayout, Header e Footer
+│   ├── common/         # Componentes compartilhados (PaginationControls, QuantitySelector, EmptyState, DeliveryRouteMap e reexportação de ConfirmDialog)
+│   ├── layout/         # RootLayout, Header, Footer e RootErrorBoundary
+│   ├── orders/         # SaleStatusBadge, OrderDetailHeader, OrderStatusTimeline, OrderQuickActions, OrderCustomerCard, SellerOrderItemsList, OrderAdjustmentDialog
 │   ├── pdp/            # ProductGallery, ProductHeaderInfo, ProductSellerCard, ProductShippingSimulator, ProductActionsBar
+│   ├── producer/       # ProducerHero, ProducerStoryCard, ProducerProductGrid, ProducerReviewsSection, ProducerContactActions
 │   ├── seller/         # Catálogo, formulário de produto e gestão de pedidos do produtor
-│   └── ui/             # Primitivos (Button, Card, Dialog, Input, Select, Switch, Badge, Skeleton...)
-├── lib/                # api.ts (Axios), formatters.ts, masks.ts e utils.ts
-├── pages/              # Home, ProductDetailPage, Login, Register, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage
-├── router/             # routes.tsx (árvore de rotas) e loaders.ts (dados da Home, do produto e do carrinho)
-├── schemas/            # Schemas Zod: auth, person, product
+│   └── ui/             # Primitivos (Button, Card, Dialog, ConfirmDialog, Input, Select, Switch, Badge, Skeleton...)
+├── hooks/              # useVisualViewport (monitoramento de viewport visual e teclado virtual no mobile)
+├── lib/                # api.ts (Axios), api-error.ts, route-error.ts, formatters.ts, masks.ts, sale-status.ts, sale-adjustment.ts e utils.ts
+├── pages/              # Home, ProductDetailPage, ProducerProfilePage, Login, Register, ForgotPasswordPage, ResetPasswordPage, CartPage, CheckoutPage, OrderSuccessPage, AccountSettingsPage, SellerOrderDetailPage, NotFoundPage
+├── router/             # routes.tsx (árvore de rotas) e loaders.ts (dados da Home, do produto, do perfil do produtor, do carrinho e do pedido do vendedor)
+├── schemas/            # Schemas Zod: adjustment, auth, chat, person, product, review
 ├── services/           # Uma função por chamada à API, tipada
 ├── stores/             # auth.store.ts e cart.store.ts
-└── types/              # auth, cart, catalog, sale e models
+└── types/              # auth, cart, catalog, producer, review, sale e models
 ```
 
 Outros arquivos relevantes: `public/images/` (logos e banners), `nginx.conf`, `Dockerfile`, `components.json`, `biome.json`, `.husky/`, `playwright.config.ts` e `e2e/` (testes de ponta a ponta com Playwright e seus helpers).
@@ -106,14 +120,23 @@ Definido em `src/router/routes.tsx`, todas sob `RootLayout`:
 | `/` | Home (loader `homeLoader`) | Público |
 | `/login` | Login | Público (logado é redirecionado para `/`) |
 | `/cadastro` | Cadastro | Público (logado é redirecionado para `/`) |
+| `/esqueci-senha` | Solicitação de recuperação de senha (`ForgotPasswordPage`) | Público (logado é redirecionado para `/`) |
+| `/redefinir-senha` | Redefinição de senha com token (`ResetPasswordPage`) | Público (funciona logado ou deslogado) |
 | `/produtos/:id` | Detalhe do produto (loader `productDetailLoader`) | Público |
+| `/vendedores/:id` | Perfil público do produtor (`ProducerProfilePage`, loader `producerProfileLoader`) | Público |
 | `/minha-conta` | Minha Conta | Logado |
 | `/carrinho` | Carrinho (loader `cartLoader`) | Logado |
-| `/checkout` | Checkout | Logado |
-| `/pedido-confirmado/:id` | Confirmação do pedido | Logado |
+| `/checkout` | Checkout (loader `checkoutLoader`) | Logado |
+| `/pedido-confirmado/:id` | Confirmação do pedido (loader `orderSuccessLoader`) | Logado |
+| `/vendedor/pedidos/:id` | Detalhe do pedido do vendedor (loader `sellerOrderDetailLoader`) | Somente Vendedor (`RoleRoute`) |
+| `*` | Página 404 (`NotFoundPage`), último filho de `/` | Público |
 
+- **`RootErrorBoundary`** atua como `errorElement` na rota raiz e captura falhas de loader e de componente, em tela cheia (o próprio layout pode ter falhado). O texto vem de `lib/route-error.ts` (`getRouteErrorContent`), que classifica respostas do roteador e erros do Axios em 404, 401 (botão "Entrar"), 403, 5xx e erro genérico. O texto técnico do erro nunca aparece na tela, só no `console.error`, e "Recarregar Página" só aparece em falha de servidor ou erro desconhecido.
+- **Página 404:** a rota `*` mostra a `NotFoundPage` dentro do `RootLayout`, com Header e Footer, o endereço acessado, "Voltar para a vitrine" e, quando há histórico, "Voltar à página anterior".
 - **`ProtectedRoute`** envolve as rotas privadas e redireciona o visitante para `/login`, guardando a origem em `state.from`.
-- **`RoleRoute`** existe para restringir por papel, mas **não é usada** no roteador hoje. A separação de vendedor acontece dentro de Minha Conta (abaixo) e, de forma definitiva, no backend.
+- **Proteção de sessão nos loaders:** `cartLoader`, `checkoutLoader`, `orderSuccessLoader` e `sellerOrderDetailLoader` checam a sessão antes de consultar a API, evitando requisições desnecessárias que retornariam 401 enquanto o `ProtectedRoute` atua. O `sellerOrderDetailLoader` também confere o papel de vendedor, porque o loader roda antes do `RoleRoute`.
+- **`RoleRoute`** restringe por papel. Hoje envolve só `/vendedor/pedidos/:id` (`allowedRoles={["VENDEDOR"]}`): visitante vai para `/login` e cliente logado volta para `/`. As demais funções de vendedor continuam em abas de Minha Conta (abaixo), e a validação definitiva é do backend.
+- **Erros do detalhe do pedido:** o `sellerOrderDetailLoader` devolve `errorStatus` (403 para pedido sem produtos do vendedor, 404 para pedido inexistente ou ID que não é UUID), e a página mostra uma mensagem amigável com "Voltar aos pedidos"; "Tentar novamente" (`useRevalidator`) só aparece em falha de rede ou servidor.
 - **Minha Conta** usa abas controladas pelo parâmetro `?aba=`. O valor é normalizado e aceita sinônimos em português e inglês: `profile`, `purchases`/`compras`, `security`/`seguranca`, e as exclusivas de vendedor `orders`/`pedidos`, `products`/`produtos` e `shipping`/`frete`. As abas de vendedor só aparecem quando `user.role === "VENDEDOR"`.
 - **Home pública:** adicionar um produto ao carrinho sem login leva ao `/login` com a origem salva.
 
@@ -126,15 +149,21 @@ O estado de busca vive na query string, o que torna a vitrine compartilhável e 
 | `q` | Termo de busca |
 | `pagina` | Página atual (12 produtos por página) |
 
-O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. Em caso de falha, retorna listas vazias com uma mensagem de erro em vez de quebrar a página.
+O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. O parâmetro `categoria` é validado como UUID; se inválido, é desconsiderado e a vitrine completa é listada sem erro 400. Os parâmetros de consulta são enviados sem duplicidade (`category_id`, `search`, `page`, `limit` e `disponivel`). Em caso de falha, retorna listas vazias com uma mensagem de erro em vez de quebrar a página.
 
 ### Detalhe do produto (`/produtos/:id`)
 - O `productDetailLoader` busca o produto (`GET /produtos/:id`) e os bairros (`GET /bairros`) em paralelo. Se os bairros falharem, a página abre mesmo assim com a lista vazia.
 - Se o produto não existir, estiver inativo ou esgotado, a própria página exibe o estado "Produto não encontrado" com o botão de voltar ao catálogo. Não há redirecionamento.
 - `ProductHeaderInfo` mostra `average_rating` e `review_count` vindos da API; sem avaliações, exibe "Novo" e "Ainda sem avaliações".
 - `ProductActionsBar` tem o seletor de quantidade (de 1 até o estoque) e o botão de adicionar à sacola. Sem login, o visitante é enviado ao `/login` e volta para o produto depois.
-- `ProductSellerCard` mostra o nome da fazenda, o responsável e a descrição do produtor, com texto padrão quando faltam dados.
-- `ProductShippingSimulator` é **informativo**: mostra a taxa fixa do produtor (ou uma estimativa de R$ 10,00 se o produtor não tiver taxa) e "Retirada: Grátis". O bairro escolhido não altera o valor, e o frete real é sempre o calculado pela API no carrinho.
+- `ProductSellerCard` mostra o nome da fazenda, o responsável, a descrição do produtor (com texto padrão quando faltam dados) e o link para o perfil público (`/vendedores/:id`).
+- `ProductShippingSimulator`: permite simular o frete na PDP por CEP (com máscara `00000-000`) informando o `seller_id` do produtor, chamando `POST /frete/calcular-rota` (`frete.service.ts`). O valor exibido corresponde ao cálculo da API para entrega (`shipping_cost`, suportando frete fixo ou frete dinâmico por km) ou "Retirada na Propriedade Rural: Grátis". Trata erros da API como 422 (exibindo a mensagem real devolvida pelo backend), alerta de fora do raio (`FORA_DO_RAIO`) e indisponibilidade com retry. Exibe o trajeto no mapa Leaflet sob demanda apenas quando há traçado de rota (`route`).
+
+### Perfil público do produtor (`/vendedores/:id`)
+- Rota pública fora de `ProtectedRoute`, usando o mesmo caminho plural do endpoint `GET /vendedores/:id` (`producerService.getPublicProfile`).
+- O `producerProfileLoader` valida `:id` como UUID (lançando `Response` 404 para IDs inválidos) e busca em paralelo o perfil público e os depoimentos (`reviewService.getReviewsBySeller`, com fallback `[]`). Falhas ou 404 caem no `RootErrorBoundary`.
+- Exibe apenas dados públicos (nome da fazenda, responsável, bairro/cidade/UF, "Produtor desde", vendas concluídas, reputação média, história, produtos ativos e avaliações), nunca dados pessoais.
+- O botão "Conversar com o produtor" usa `startChat({ seller_id })`, redireciona visitantes deslogados para `/login` com `state.from` e fica oculto quando o usuário logado acessa o próprio perfil.
 
 ---
 
@@ -153,7 +182,7 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - Subtotal, frete e total vêm calculados pela API; o frontend só exibe.
 
 ### Camada de serviços
-`src/services/` concentra as chamadas HTTP, uma função por endpoint: `auth`, `cart`, `catalog`, `neighborhood`, `sale` e `seller-products`. Páginas e componentes não chamam o Axios diretamente.
+`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `frete` (`frete.service.ts` para cálculo de rotas e coordenadas GeoJSON via backend), `neighborhood`, `sale`, `seller-products` e `upload`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas ou uploads binários para terceiros (como a consulta ao ViaCEP em `cep.service.ts` e o upload binário direto para a Cloudflare R2 em `upload.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação (evitando que cabeçalhos ou cookies desnecessários invalidem a assinatura SigV4 de Presigned URLs do S3/R2).
 
 ### Cliente HTTP (`lib/api.ts`)
 - `baseURL` vem de `VITE_API_BASEURL`; se vazia, usa `http://localhost:3000`. Timeout de 15 s.
@@ -167,7 +196,9 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 ## 7. Formulários e validação
 
 - Formulários usam React Hook Form com schemas Zod de `src/schemas/` (`auth`, `person`, `product`).
-- CPF e CNPJ são validados com `cpf-cnpj-validator`; máscaras de entrada ficam em `lib/masks.ts` e formatadores de moeda e data em `lib/formatters.ts`.
+- CPF e CNPJ são validados com `cpf-cnpj-validator`; máscaras de entrada (incluindo CEP `00000-000` via `maskCep`) ficam em `lib/masks.ts` e formatadores de moeda e data em `lib/formatters.ts`.
+- **Endereçamento estruturado com ViaCEP (VER-64):** O componente `ZipCodeInput` formata o CEP e dispara busca automática ao atingir 8 dígitos. Nos formulários de cadastro (`RegisterForm`) e edição de perfil (`ProfileDataForm`), o retorno preenche imediatamente logradouro, bairro, cidade e UF, substituindo a restrição de bairros pré-cadastrados por endereçamento completo nacional. O card de entrega no checkout (`DeliveryAddressCard`) formata e apresenta os dados de forma legível e completa.
+- **Upload seguro de imagens na Cloudflare R2 (VER-88):** O componente `ImageUploadDropzone` (`src/components/ui/ImageUploadDropzone.tsx`) permite envio de fotos com drag-and-drop, preview instantâneo na memória do navegador e indicador de progresso em tempo real. O upload é feito diretamente do frontend para o Cloudflare R2 através de Presigned URLs (`upload.service.ts`), sem trafegar arquivos pesados pelo servidor da API Node.js. O componente valida tamanho (máx 5MB) e formato (JPG, PNG, WebP) antes do envio e está integrado ao formulário de produtos (`ProductFormDialog`).
 - Regras equivalentes são reaplicadas no backend, que é a autoridade final. O frontend valida para dar resposta imediata ao usuário.
 - Erros da API chegam em `response.data.message`, exibido no formulário ou no resumo do checkout.
 
@@ -195,7 +226,24 @@ sequenceDiagram
 Antes de finalizar uma **Entrega**, o checkout exige endereço cadastrado no perfil do cliente. A forma de pagamento padrão sugerida é PIX.
 
 ### Gestão do vendedor
-Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define o frete fixo (`/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header.
+Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ativa ou desativa anúncios, acompanha pedidos (`/vendedor/pedidos`) e define a modalidade de frete (fixo ou calculado por distância com marcação da propriedade rural no mapa em `/pessoa/frete`). O Header mostra um atalho para os pedidos com o contador de pendentes (`/vendedor/pedidos/pendentes/count`), carregado uma vez ao montar o Header. O contador soma os pedidos Recebidos e Em preparação.
+
+### Workflow do pedido e ajuste com consentimento (VER-94)
+
+Cada card de pedido leva à página `/vendedor/pedidos/:id` (`GET /vendedor/pedidos/:id`), que mostra cabeçalho, linha do tempo (`status_history`), dados do cliente, itens do vendedor e ações rápidas.
+
+| Status | Rótulo | Próximas ações do vendedor |
+|---|---|---|
+| `ABERTA` | Recebido | Iniciar preparação, Concluir pedido, Propor ajuste, Cancelar |
+| `EM_PREPARACAO` | Em preparação | Saiu para entrega (Entrega) ou Confirmar retirada (Retirada), Propor ajuste, Cancelar |
+| `A_CAMINHO` | A caminho (só Entrega) | Confirmar entrega |
+| `AGUARDANDO_APROVACAO_CLIENTE` | Aguardando cliente | Só cancelar; o pedido para até o cliente responder |
+| `FINALIZADA` / `CANCELADA` | Concluído / Cancelado | Nenhuma (status finais) |
+
+- As regras de exibição ficam em `lib/sale-status.ts`, espelhando a máquina de estados do backend (`services/sale-status.ts`), que continua sendo a autoridade. O avanço usa `PATCH /vendas/:id/status`.
+- **Proposta de ajuste (`OrderAdjustmentDialog`):** o vendedor informa a nova quantidade ou peso de cada item (até 3 casas) e o motivo (até 500 caracteres). O modal mostra a prévia do novo total (`lib/sale-adjustment.ts`), envia só os itens alterados para `POST /vendedor/pedidos/:id/propor-ajuste` e não muda o preço unitário. Nada muda no pedido até o cliente aceitar.
+- **Resposta do cliente (`AdjustmentApprovalBanner`):** em Minhas Compras, a compra em `AGUARDANDO_APROVACAO_CLIENTE` mostra o motivo, os valores antigos e novos e os botões "Aceitar Ajuste" e "Cancelar Pedido" (`POST /vendas/:id/responder-ajuste`). Recusar cancela o pedido inteiro e pede confirmação. Uma trava síncrona impede que o duplo clique envie duas respostas, e um 409 da API (proposta já respondida) aparece como mensagem.
+- Os erros da API são lidos por `lib/api-error.ts` (`getApiErrorStatus` e `getApiErrorMessage`), que usam a mensagem do `ErrorResponse` do backend. Como não há biblioteca de toast, a confirmação das ações aparece na própria tela (`role="status"` ou `role="alert"`).
 
 ---
 
@@ -208,6 +256,7 @@ Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ati
 5. **Type safety:** `any` é proibido. O `tsconfig.app.json` ativa `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` e `erasableSyntaxOnly` (sem `enum` ou `namespace`; use uniões de strings).
 6. **Qualidade:** `npm run check` (`tsc -b` + Biome com `--error-on-warnings`) e `npm test` (Vitest + Testing Library) devem passar antes de abrir PR. Mudanças no fluxo de compra também passam pelo `npm run test:e2e` (Playwright). `npm run format` corrige o estilo.
 7. **Idioma:** textos de interface, comentários e rotas em português do Brasil.
+8. **Estabilidade visual (RNF-25, VER-118):** o texto usa `"Roboto Variable", "Roboto Fallback", sans-serif`. A "Roboto Fallback" (em `index.css`) é a Arial com `size-adjust` e métricas ajustadas para ocupar o mesmo espaço da Roboto enquanto a fonte web carrega; se trocar a fonte, recalibre essa face. Imagens fora de caixas de proporção fixa levam `width` e `height` intrínsecos. Durante o carregamento de um loader, mantenha montados os blocos que já ocupam espaço (contador, paginação), escondendo com `invisible` ou desativando, em vez de desmontá-los.
 
 ---
 
@@ -215,12 +264,11 @@ Em Minha Conta, o vendedor cadastra e edita produtos (`/vendedor/produtos`), ati
 
 - **O E2E depende da `main` do backend.** O job E2E do CI baixa o repositório do backend e sobe a API real; uma mudança incompatível lá pode quebrar o E2E do frontend. A versão pode ser fixada com a variável `E2E_BACKEND_REF` (ver [CICD.md](CICD.md)).
 - **O `POST /vendas/checkout` devolve a entidade crua da venda** (pagamento como objeto, itens sem `product_name`), diferente do `GET /vendas/:id`. Por isso a tela de pedido confirmado busca o pedido pelo ID em vez de usar a resposta do checkout. Corrigir na origem é tarefa do backend.
-- **Rotas órfãs:** `/chat` e `/produtos/busca` são linkadas no Header e no Footer, mas não existem. O chat está em desenvolvimento (VER-58); a busca mobile ainda não tem tarefa associada. Também não há `errorElement` nem página 404 (previstos na VER-55).
-- **Funcionalidades da API sem tela:** o envio de avaliações (ver seção 1).
-- **Simulador de frete da PDP:** o valor exibido é uma estimativa e pode diferir do frete do carrinho, que soma a taxa de cada produtor.
-- **`RoleRoute` não utilizado** e **sem refresh token** (ver seções 5 e 6).
-- **Sem pasta `hooks/`:** a lógica reutilizável hoje vive nos stores e nos componentes.
-- **Avaliações em desenvolvimento** (VER-78): componentes de estrelas, modal de avaliação do pedido e exibição de reputação ainda não existem.
+- **Rotas órfãs:** `/produtos/busca` é linkada na busca mobile do Header, mas não existe e hoje cai na página 404; ainda não há tarefa associada.
+- **Cálculo de frete e rotas:** o frontend não realiza cálculos matemáticos de distância/frete nem armazena credenciais do OpenRouteService (ORS) ou coordenadas de produtores. Todos os valores de frete (`shipping`, `shipping_details` com `shipping_cost`, `distance_km`, `duration_min`, `within_radius`, `origin` e `route`), totais e polilinhas GeoJSON vêm exclusivamente da API (`GET /carrinho` e `POST /frete/calcular-rota`). Carrinho e checkout não chamam o endpoint de calcular rota desnecessariamente; consomem os dados já calculados e presentes em `shipping_details`. O mapa Leaflet é carregado sob demanda via `React.lazy` (`DeliveryRouteMap`) e só é renderizado quando há rota traçada (frete fixo não exibe o mapa). Em modalidade Entrega, o carrinho e o checkout bloqueiam a finalização quando `shipping_status !== "OK"`.
+- **Sem refresh token** (ver seção 6).
+- **Mapa da rota de entrega:** disponível no carrinho, checkout e simulador da PDP via `DeliveryRouteMap` quando a rota estiver presente nos detalhes de frete; o detalhe do pedido do vendedor integrará o componente na etapa de fechamento da VER-92.
+- **Hooks customizados:** a pasta `src/hooks/` abriga hooks compartilhados de infraestrutura visual e reatividade (como `useVisualViewport` para teclado virtual e redimensionamento no mobile).
 
 ---
 

@@ -1,5 +1,6 @@
-import { Minus, Plus, Sprout, Store, Trash2 } from "lucide-react";
+import { Sprout, Store, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { QuantitySelector } from "@/components/common/QuantitySelector";
 import { Badge } from "@/components/ui/badge";
 import { formatBRL } from "@/lib/formatters";
 import type { CartItemWithProduct } from "@/types";
@@ -21,24 +22,12 @@ export function CartItemRow({
 	const [localLoading, setLocalLoading] = useState(false);
 
 	const isMaxStock = item.quantity >= item.product.stock;
-	const isMinQuantity = item.quantity <= 1;
 	const isActionDisabled = isUpdating || localLoading;
 
-	const handleDecrement = async () => {
-		if (isMinQuantity || isActionDisabled) return;
+	const handleQuantityChange = async (nextQuantity: number) => {
 		try {
 			setLocalLoading(true);
-			await onUpdateQuantity(item.id, item.quantity - 1);
-		} finally {
-			setLocalLoading(false);
-		}
-	};
-
-	const handleIncrement = async () => {
-		if (isMaxStock || isActionDisabled) return;
-		try {
-			setLocalLoading(true);
-			await onUpdateQuantity(item.id, item.quantity + 1);
+			await onUpdateQuantity(item.id, nextQuantity);
 		} finally {
 			setLocalLoading(false);
 		}
@@ -120,31 +109,15 @@ export function CartItemRow({
 			{/* Right: Quantity Stepper, Subtotal & Delete Button */}
 			<div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 pt-3 sm:pt-0 border-t border-border/40 sm:border-t-0">
 				{/* Stepper Controls */}
-				<div className="flex items-center rounded-xl border border-input bg-background shadow-2xs">
-					<button
-						type="button"
-						onClick={handleDecrement}
-						disabled={isMinQuantity || isActionDisabled}
-						className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-						aria-label={`Diminuir quantidade de ${item.product.name}`}
-					>
-						<Minus className="size-4" />
-					</button>
-
-					<span className="min-w-9 text-center font-semibold text-sm sm:text-base select-none text-foreground">
-						{item.quantity}
-					</span>
-
-					<button
-						type="button"
-						onClick={handleIncrement}
-						disabled={isMaxStock || isActionDisabled}
-						className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-						aria-label={`Aumentar quantidade de ${item.product.name}`}
-					>
-						<Plus className="size-4" />
-					</button>
-				</div>
+				<QuantitySelector
+					value={item.quantity}
+					min={1}
+					max={item.product.stock}
+					disabled={isActionDisabled}
+					itemLabel={item.product.name}
+					debounceMs={300}
+					onChange={handleQuantityChange}
+				/>
 
 				{/* Item Subtotal */}
 				<div className="text-right min-w-20">

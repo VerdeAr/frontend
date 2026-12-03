@@ -15,7 +15,8 @@ Aplicação web (SPA) do **VerdeAr**, marketplace que conecta produtores familia
 **Vendedor (produtor rural)** — tudo o que o cliente faz, mais:
 - Catálogo próprio com cadastro e edição de produtos (foto, categoria, unidade de medida, estoque).
 - Ativar ou desativar produtos sem excluí-los.
-- Controle de pedidos recebidos, com filtro por status (Aberta, Finalizada, Cancelada).
+- Controle de pedidos recebidos, com filtro por status (Recebido, Em preparação, A caminho, Aguardando cliente, Concluído e Cancelado).
+- Página de detalhe do pedido com linha do tempo, dados do cliente, avanço de etapas e proposta de ajuste de quantidade ou pesagem, que o cliente aceita ou recusa em Minhas Compras.
 - Configuração do frete fixo.
 
 ### Telas
@@ -24,10 +25,13 @@ Aplicação web (SPA) do **VerdeAr**, marketplace que conecta produtores familia
 |---|---|
 | Vitrine (Home), com busca, categorias e paginação | Público |
 | Detalhe do produto (`/produtos/:id`) | Público |
+| Perfil público do produtor (`/vendedores/:id`) | Público |
 | Login e Cadastro | Público (usuário já logado é redirecionado para a Home) |
+| Recuperação e Redefinição de Senha (`/esqueci-senha`, `/redefinir-senha`) | Público |
 | Carrinho, Finalizar Pedido e Pedido confirmado | Logado |
 | Minha Conta (dados, senha, histórico de compras) | Logado |
 | Abas de Catálogo de produtos, Controle de pedidos e Frete (dentro de Minha Conta) | Somente Vendedor |
+| Detalhe do pedido do vendedor (`/vendedor/pedidos/:id`) | Somente Vendedor |
 
 A vitrine pode ser navegada sem login. Ao tentar adicionar um produto ao carrinho, o visitante é enviado para o Login e volta à página de origem depois de autenticar.
 
@@ -55,6 +59,15 @@ A vitrine pode ser navegada sem login. Ao tentar adicionar um produto ao carrinh
 
 - Node.js 20+ (a imagem Docker usa 22)
 - Backend do VerdeAr em execução (por padrão em `http://localhost:3000`)
+
+## Ambientes
+
+| Ambiente | Branch | Aplicação | API | Documentação da API (Swagger) |
+|---|---|---|---|---|
+| **Homologação** | `main` | https://verdear-dev.pedmesa.com.br | https://api-verdear-dev.pedmesa.com.br | [/docs](https://api-verdear-dev.pedmesa.com.br/docs) |
+| **Produção** | `prod` | https://verdear.pedmesa.com.br | https://api-verdear.pedmesa.com.br | [/docs](https://api-verdear.pedmesa.com.br/docs) |
+
+Cada ambiente tem a sua imagem Docker, porque a URL da API fica gravada no build. O GitHub também lista os ambientes em **Deployments**, na lateral da página do repositório, com o endereço e a data do último deploy. Como o pipeline publica e implanta cada ambiente, veja [docs/CICD.md](docs/CICD.md).
 
 ## Como executar
 
@@ -206,12 +219,14 @@ src/
 │   ├── catalog/    # Vitrine, carrossel, filtros e busca
 │   ├── checkout/   # Resumo, endereço, pagamento
 │   ├── layout/     # Header, Footer, RootLayout
+│   ├── orders/     # Status, timeline, ações e ajuste do pedido
+│   ├── producer/   # Perfil público do produtor (hero, história, vitrine, avaliações e contato)
 │   ├── seller/     # Catálogo e pedidos do produtor
 │   └── ui/         # Primitivos (Button, Dialog, Input, Badge...)
 ├── lib/            # Instância Axios, formatadores, máscaras, utils
 ├── pages/          # Páginas que apenas orquestram componentes
 ├── router/         # Rotas e loaders de dados
-├── schemas/        # Schemas Zod (auth, person, product)
+├── schemas/        # Schemas Zod (adjustment, auth, chat, person, product, review)
 ├── services/       # Chamadas tipadas à API REST
 ├── stores/         # Zustand (auth.store, cart.store)
 ├── test/           # Setup do Vitest e dados de exemplo dos testes
@@ -225,7 +240,7 @@ e2e/                # Testes de ponta a ponta (Playwright) e seus helpers
 - **Mobile-first:** layouts pensados para 375–430px e ampliados com `md:` e `lg:`; áreas de toque com no mínimo 44px.
 - **Páginas orquestradoras:** `src/pages/` compõe componentes isolados; formulários complexos ficam em componentes próprios.
 - **Type safety:** `any` é proibido; rode `npm run check` e `npm test` antes de abrir o PR.
-- **Controle de acesso:** Home, Login e Cadastro são públicos; Minha Conta, Carrinho, Checkout e Pedido confirmado ficam sob `ProtectedRoute`. As abas de vendedor em Minha Conta só aparecem para `role === "VENDEDOR"`, e o backend valida o papel em cada rota de vendedor.
+- **Controle de acesso:** Home, Login e Cadastro são públicos; Minha Conta, Carrinho, Checkout e Pedido confirmado ficam sob `ProtectedRoute`. As abas de vendedor em Minha Conta só aparecem para `role === "VENDEDOR"`, a página `/vendedor/pedidos/:id` fica sob `RoleRoute`, e o backend valida o papel em cada rota de vendedor.
 
 ## Fluxo de contribuição
 
