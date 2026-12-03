@@ -33,7 +33,7 @@ import {
 } from "@/stores";
 
 export default function CartPage() {
-	const { error } = useLoaderData<CartLoaderData>();
+	const { error: loaderError } = useLoaderData<CartLoaderData>();
 	const navigation = useNavigation();
 	const revalidator = useRevalidator();
 	const user = useAuthStore((state) => state.user);
@@ -45,13 +45,16 @@ export default function CartPage() {
 	const shipping = useCartStore(selectCartShipping);
 	const total = useCartStore(selectCartTotal);
 	const deliveryType = useCartStore(selectDeliveryType);
+	const isStoreLoading = useCartStore((state) => state.isLoading);
+	const storeError = useCartStore((state) => state.error);
 	const isUpdating = useCartStore((state) => state.isUpdating);
 	const updateQuantity = useCartStore((state) => state.updateQuantity);
 	const removeItem = useCartStore((state) => state.removeItem);
 	const clearCart = useCartStore((state) => state.clearCart);
 	const setDeliveryType = useCartStore((state) => state.setDeliveryType);
 
-	const isLoading = navigation.state === "loading";
+	const isLoading = navigation.state === "loading" || isStoreLoading;
+	const error = loaderError || (!cart ? storeError : null);
 
 	const hasAddress = Boolean(
 		user?.address?.trim() ||

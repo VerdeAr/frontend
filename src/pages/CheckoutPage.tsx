@@ -42,7 +42,7 @@ export default function CheckoutPage() {
 	const navigate = useNavigate();
 	const navigation = useNavigation();
 	const revalidator = useRevalidator();
-	const { error } = useLoaderData<CheckoutLoaderData>();
+	const { error: loaderError } = useLoaderData<CheckoutLoaderData>();
 
 	const user = useAuthStore((state) => state.user);
 
@@ -53,8 +53,11 @@ export default function CheckoutPage() {
 	const deliveryType = useCartStore(selectDeliveryType);
 	const fetchCart = useCartStore((state) => state.fetchCart);
 	const cart = useCartStore((state) => state.cart);
+	const isStoreLoading = useCartStore((state) => state.isLoading);
+	const storeError = useCartStore((state) => state.error);
 
-	const isLoading = navigation.state === "loading";
+	const isLoading = navigation.state === "loading" || isStoreLoading;
+	const error = loaderError || (!cart ? storeError : null);
 
 	const [paymentMethod, setPaymentMethod] = useState<string>(
 		cart?.payment_method || "PIX",
