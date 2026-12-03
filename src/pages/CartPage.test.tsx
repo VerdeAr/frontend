@@ -1,9 +1,15 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import RootErrorBoundary from "@/components/layout/RootErrorBoundary";
+import RootLayout from "@/components/layout/RootLayout";
+import { cartLoader } from "@/router/loaders";
+import { cartService } from "@/services/cart.service";
 import { freteService } from "@/services/frete.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
+import { useChatStore } from "@/stores/chat.store";
 import type { CartItemWithProduct, CartResponse } from "@/types";
 import CartPage from "./CartPage";
 
@@ -327,5 +333,124 @@ describe("CartPage - Integração do Frete do Backend", () => {
 		).toBeGreaterThanOrEqual(1);
 		expect(screen.queryByTestId("delivery-route-map")).not.toBeInTheDocument();
 		expect(freteService.calcularRota).not.toHaveBeenCalled();
+	});
+});
+
+describe("CartPage - Erro ao carregar o carrinho mantendo cabeçalho e rodapé (VER-123)", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		useCartStore.setState({
+			cart: null,
+			isLoading: false,
+			isUpdating: false,
+			error: null,
+		});
+		useAuthStore.setState({
+			isAuthenticated: true,
+			isLoading: false,
+			user: {
+				id: "u-1",
+				name: "Cliente Teste",
+				email: "cliente@teste.com",
+				role: "CLIENTE",
+				is_active: true,
+				address: "Rua Central, 100",
+				zip_code: "86300-000",
+			},
+		});
+	});
+
+	it("mantém cabeçalho e rodapé quando GET /carrinho falha e recupera ao clicar em Tentar Novamente", async () => {
+		const user = userEvent.setup();
+		const consoleErrorSpy = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => {});
+		const checkAuthSpy = vi
+			.spyOn(useAuthStore.getState(), "checkAuth")
+			.mockResolvedValue(useAuthStore.getState().user);
+		const connectChatSpy = vi
+			.spyOn(useChatStore.getState(), "connect")
+			.mockImplementation(() => {});
+		const disconnectChatSpy = vi
+			.spyOn(useChatStore.getState(), "disconnect")
+			.mockImplementation(() => {});
+
+		const recoveredCart: CartResponse = {
+			id: "cart-recovered",
+			user_id: "u-1",
+			delivery_type: "RETIRADA",
+			payment_method: "PIX",
+			items: [mockProductItem],
+			subtotal: 10.0,
+			shipping: 0,
+			total: 10.0,
+			total_items: 1,
+		};
+
+		const getCartSpy = vi
+			.spyOn(cartService, "getCart")
+			.mockRejectedValueOnce(new Error("ERR_BLOCKED_BY_CLIENT"))
+			.mockRejectedValueOnce(new Error("ERR_BLOCKED_BY_CLIENT"))
+			.mockResolvedValueOnce(recoveredCart);
+
+		const router = createMemoryRouter(
+			[
+				{
+					path: "/",
+					element: <RootLayout />,
+					errorElement: <RootErrorBoundary />,
+					children: [
+						{
+							path: "carrinho",
+							element: <CartPage />,
+							loader: cartLoader,
+							HydrateFallback: TestHydrateFallback,
+						},
+					],
+				},
+			],
+			{ initialEntries: ["/carrinho"] },
+		);
+
+		render(<RouterProvider router={router} />);
+
+		expect(
+			await screen.findByText("Erro ao carregar o carrinho"),
+		).toBeInTheDocument();
+		expect(screen.getByRole("banner")).toBeInTheDocument();
+		expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+		expect(screen.queryByText("Ops! Algo deu errado")).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /tentar novamente/i }));
+
+		expect(await screen.findByText("Tomate Orgânico")).toBeInTheDocument();
+		expect(screen.getByRole("banner")).toBeInTheDocument();
+		expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+
+		getCartSpy.mockRestore();
+		checkAuthSpy.mockRestore();
+		connectChatSpy.mockRestore();
+		disconnectChatSpy.mockRestore();
+		consoleErrorSpy.mockRestore();
+	});
+
+	it("exibe erro do store mesmo quando o loader inicial rodou antes da sessão restaurar (F5)", async () => {
+		useCartStore.setState({
+			cart: null,
+			isLoading: false,
+			error: "Não foi possível carregar o carrinho.",
+		});
+
+		renderCartPage();
+
+		expect(
+			await screen.findByText("Erro ao carregar o carrinho"),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText("Não foi possível carregar o carrinho."),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /tentar novamente/i }),
+		).toBeInTheDocument();
 	});
 });
