@@ -56,6 +56,23 @@ export interface UpdatePasswordData {
 	confirm_password: string;
 }
 
+export interface ForgotPasswordData {
+	email: string;
+}
+
+export interface ForgotPasswordResponse {
+	message: string;
+}
+
+export interface ResetPasswordData {
+	token: string;
+	new_password: string;
+	confirm_password: string;
+}
+
+export interface ResetPasswordResponse {
+	message: string;
+}
 export type UpdateShippingData =
 	| {
 			fixed_shipping_rate: number;

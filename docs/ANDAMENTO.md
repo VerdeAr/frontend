@@ -75,6 +75,7 @@ Resultado: os ambientes de **homologação** e **produção** estão no ar, com 
 | VER-94 — Painel do vendedor e workflow de pedidos | Fazendo | VER-96 **Revisão** (branch `feat/VER-96-detalhe-pedido-ajuste-consentimento`, ainda sem merge) | VER-95 Feito | VER-97 A fazer |
 | VER-55 — `errorElement` geral e 404 | A fazer (a tarefa; o frontend já foi entregue) | VER-56 **Revisão** (branch `feat/VER-56-error-boundary-pagina-404`, ainda sem merge) | — | VER-57 A fazer |
 | VER-86 — Imagens na Cloudflare R2 | Fazendo | VER-88 **Revisão** (branch `feat/VER-88-upload-imagens-r2`, upload direto com presigned URL e `ImageUploadDropzone`) | VER-87 A fazer | VER-89 A fazer |
+| VER-119 — Recuperação de senha por e-mail | Fazendo | VER-121 **Revisão** (link no login, páginas `/esqueci-senha` e `/redefinir-senha`, schemas, forms e testes) | VER-120 Fazendo | VER-122 A fazer |
 
 ---
 
