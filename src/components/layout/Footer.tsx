@@ -8,9 +8,12 @@ export function Footer() {
 				<div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8 text-center md:text-left">
 					{/* Coluna 1: Sobre */}
 					<div>
+						{/* width/height intrínsecos reservam o espaço antes do carregamento (CLS, VER-118) */}
 						<img
 							src="/images/logo-transparent.webp"
 							alt="Verdear"
+							width={600}
+							height={275}
 							className="h-8 w-auto mb-3 mx-auto md:mx-0"
 						/>
 						<p className="text-sm text-muted-foreground leading-relaxed">

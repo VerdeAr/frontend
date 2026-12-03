@@ -149,6 +149,7 @@ Requisitos do produto, com o estado de cada um. O VerdeAr é um marketplace que 
 | RNF-11 | Usabilidade | Estados de carregamento (esqueletos), vazio e erro estão presentes nas telas principais. | Implementado (QA pendente em VER-50 e VER-57) |
 | RNF-12 | Desempenho | Os dados da página são carregados em paralelo antes da exibição (data loaders), sem cascata de requisições. | Implementado (VER-51, VER-53) |
 | RNF-13 | Desempenho | Listagens são paginadas no servidor. | Implementado |
+| RNF-25 | Desempenho | As páginas públicas (Home e detalhe do produto) têm CLS (Cumulative Layout Shift) abaixo de 0,1 no carregamento e na navegação da vitrine, medido no Chrome com Slow 4G e cache desativado (CT-11). | Implementado (VER-118) |
 | RNF-14 | Manutenibilidade | TypeScript em modo `strict`, sem `any`, com Biome; `npm run check` deve passar antes do Pull Request. | Implementado |
 | RNF-15 | Manutenibilidade | Camadas separadas no backend (rota, controller, service, repository) e componentes por domínio no frontend. | Implementado |
 | RNF-16 | Manutenibilidade | Commits no padrão Conventional Commits com o ID da tarefa, validados por Commitlint e Husky. | Implementado |
