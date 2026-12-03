@@ -129,7 +129,10 @@ export default function CheckoutPage() {
 			});
 
 			await fetchCart();
-			navigate(`/pedido-confirmado/${sale.id}`, { replace: true });
+			navigate(`/pedido-confirmado/${sale.id}`, {
+				replace: true,
+				state: { fromCheckout: true },
+			});
 		} catch (error: unknown) {
 			console.error("Erro ao realizar checkout:", error);
 			const msg =
