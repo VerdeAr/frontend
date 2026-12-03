@@ -25,7 +25,6 @@ export function CartItemRow({
 	const isActionDisabled = isUpdating || localLoading;
 
 	const handleQuantityChange = async (nextQuantity: number) => {
-		if (isActionDisabled) return;
 		try {
 			setLocalLoading(true);
 			await onUpdateQuantity(item.id, nextQuantity);
