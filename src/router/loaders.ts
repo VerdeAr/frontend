@@ -4,13 +4,17 @@ import { getApiErrorStatus } from "@/lib/api-error";
 import { parsePageParam } from "@/lib/pagination";
 import { catalogService } from "@/services/catalog.service";
 import { neighborhoodService } from "@/services/neighborhood.service";
+import { producerService } from "@/services/producer.service";
+import { reviewService } from "@/services/review.service";
 import { saleService } from "@/services/sale.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
 import type {
 	CartResponse,
 	Category,
+	FormattedReviewItem,
 	Neighborhood,
+	ProducerPublicProfile,
 	Product,
 	SaleResponse,
 	SellerOrderDetail,
@@ -264,4 +268,26 @@ export async function sellerOrderDetailLoader({
 			errorStatus: status,
 		};
 	}
+}
+
+export interface ProducerProfileLoaderData {
+	producer: ProducerPublicProfile;
+	reviews: FormattedReviewItem[];
+}
+
+export async function producerProfileLoader({
+	params,
+}: LoaderFunctionArgs): Promise<ProducerProfileLoaderData> {
+	const { id } = params;
+
+	if (!id || !z.string().uuid().safeParse(id).success) {
+		throw new Response("Produtor não encontrado.", { status: 404 });
+	}
+
+	const [producer, reviews] = await Promise.all([
+		producerService.getPublicProfile(id),
+		reviewService.getReviewsBySeller(id).catch((): FormattedReviewItem[] => []),
+	]);
+
+	return { producer, reviews };
 }
