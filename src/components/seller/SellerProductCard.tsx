@@ -1,5 +1,6 @@
 import { AlertTriangle, Pencil, Sprout, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -25,20 +26,16 @@ export function SellerProductCard({
 	isDeleting = false,
 }: SellerProductCardProps) {
 	const [imageError, setImageError] = useState(false);
+	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
 	const isOutOfStock = product.stock <= 0;
 	const isLowStock = !isOutOfStock && product.stock <= 5;
 	const unitLabel =
 		product.measurement_unit?.symbol || product.measurement_unit?.name || "un";
 
-	const handleDelete = () => {
-		if (
-			window.confirm(
-				`Tem certeza que deseja remover o produto "${product.name}"?`,
-			)
-		) {
-			onDelete(product.id);
-		}
+	const handleConfirmDelete = () => {
+		onDelete(product.id);
+		setIsDeleteDialogOpen(false);
 	};
 
 	return (
@@ -151,7 +148,7 @@ export function SellerProductCard({
 						variant="ghost"
 						size="sm"
 						disabled={isDeleting}
-						onClick={handleDelete}
+						onClick={() => setIsDeleteDialogOpen(true)}
 						className="h-11 w-11 p-0 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
 						aria-label={`Excluir ${product.name}`}
 					>
@@ -159,6 +156,18 @@ export function SellerProductCard({
 					</Button>
 				</div>
 			</div>
+
+			<ConfirmDialog
+				open={isDeleteDialogOpen}
+				onOpenChange={setIsDeleteDialogOpen}
+				title="Excluir produto"
+				description={`Tem certeza que deseja remover o produto "${product.name}"? Esta ação não pode ser desfeita.`}
+				confirmLabel="Excluir produto"
+				cancelLabel="Cancelar"
+				variant="destructive"
+				isLoading={isDeleting}
+				onConfirm={handleConfirmDelete}
+			/>
 		</div>
 	);
 }
