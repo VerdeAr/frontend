@@ -10,6 +10,7 @@ import {
 	XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { EmptyState } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { saleService } from "@/services/sale.service";
@@ -146,19 +147,15 @@ export function SellerOrdersManager() {
 					</button>
 				</div>
 			) : orders.length === 0 ? (
-				<div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-					<div className="flex size-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-4">
-						<ClipboardList className="size-8" />
-					</div>
-					<h3 className="text-lg font-bold text-foreground mb-1">
-						Nenhum pedido encontrado
-					</h3>
-					<p className="text-sm text-muted-foreground max-w-sm">
-						{activeFilter
+				<EmptyState
+					icon={<ClipboardList className="size-8" />}
+					title="Nenhum pedido encontrado"
+					message={
+						activeFilter
 							? "Não há pedidos com o status selecionado no momento."
-							: "Você ainda não recebeu pedidos com seus produtos agrícolas."}
-					</p>
-				</div>
+							: "Você ainda não recebeu pedidos com seus produtos agrícolas."
+					}
+				/>
 			) : (
 				/* Orders Cards List */
 				<div className="flex flex-col gap-4">
