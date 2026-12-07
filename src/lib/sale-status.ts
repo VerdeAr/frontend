@@ -78,6 +78,53 @@ export function isFinalSaleStatus(status: SaleStatus): boolean {
 	return FINAL_STATUSES.includes(status);
 }
 
+/** Aviso exibido quando o pedido está em um status final e não pode mais ser alterado. */
+export interface FinalStatusNoticeText {
+	title: string;
+	message: string;
+}
+
+const FINAL_STATUS_NOTICES: Record<
+	"FINALIZADA" | "CANCELADA",
+	Record<SaleStatusAudience, FinalStatusNoticeText>
+> = {
+	FINALIZADA: {
+		seller: {
+			title: "Pedido concluído.",
+			message:
+				"Pedidos concluídos não podem ser cancelados nem ter o status alterado.",
+		},
+		customer: {
+			title: "Pedido concluído.",
+			message: "Este pedido foi concluído e não pode mais ser alterado.",
+		},
+	},
+	CANCELADA: {
+		seller: {
+			title: "Pedido cancelado.",
+			message: "Pedidos cancelados não podem ser reabertos nem concluídos.",
+		},
+		customer: {
+			title: "Pedido cancelado.",
+			message: "Este pedido foi cancelado e não pode mais ser alterado.",
+		},
+	},
+};
+
+/**
+ * Aviso de que o pedido não pode mais ser alterado (RF-52), ou null se o status não for final.
+ * O backend é quem bloqueia a mudança; o aviso apenas explica por que não há ações.
+ */
+export function getFinalStatusNotice(
+	status: SaleStatus,
+	audience: SaleStatusAudience = "seller",
+): FinalStatusNoticeText | null {
+	if (status !== "FINALIZADA" && status !== "CANCELADA") {
+		return null;
+	}
+	return FINAL_STATUS_NOTICES[status][audience];
+}
+
 /** O vendedor só propõe ajuste em pedidos Recebidos ou Em Preparação. */
 export function canProposeAdjustment(status: SaleStatus): boolean {
 	return ADJUSTABLE_STATUSES.includes(status);
