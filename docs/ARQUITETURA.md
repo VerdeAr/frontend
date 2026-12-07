@@ -92,7 +92,7 @@ src/
 │   ├── checkout/       # CheckoutSummaryCard, DeliveryAddressCard, PaymentMethodSelector, OrderItemsList
 │   ├── common/         # Componentes compartilhados (PaginationControls, QuantitySelector, EmptyState, DeliveryRouteMap e reexportação de ConfirmDialog)
 │   ├── layout/         # RootLayout, Header, Footer e RootErrorBoundary
-│   ├── orders/         # SaleStatusBadge, OrderDetailHeader, OrderStatusTimeline, OrderQuickActions, OrderCustomerCard, SellerOrderItemsList, OrderAdjustmentDialog
+│   ├── orders/         # SaleStatusBadge, OrderDetailHeader, OrderStatusTimeline, OrderQuickActions, OrderCustomerCard, SellerOrderItemsList, OrderAdjustmentDialog, FinalStatusNotice
 │   ├── pdp/            # ProductGallery, ProductHeaderInfo, ProductSellerCard, ProductShippingSimulator, ProductActionsBar
 │   ├── producer/       # ProducerHero, ProducerStoryCard, ProducerProductGrid, ProducerReviewsSection, ProducerContactActions
 │   ├── seller/         # Catálogo, formulário de produto e gestão de pedidos do produtor
@@ -238,9 +238,10 @@ Cada card de pedido leva à página `/vendedor/pedidos/:id` (`GET /vendedor/pedi
 | `EM_PREPARACAO` | Em preparação | Saiu para entrega (Entrega) ou Confirmar retirada (Retirada), Propor ajuste, Cancelar |
 | `A_CAMINHO` | A caminho (só Entrega) | Confirmar entrega |
 | `AGUARDANDO_APROVACAO_CLIENTE` | Aguardando cliente | Só cancelar; o pedido para até o cliente responder |
-| `FINALIZADA` / `CANCELADA` | Concluído / Cancelado | Nenhuma (status finais) |
+| `FINALIZADA` / `CANCELADA` | Concluído / Cancelado | Nenhuma (status finais); aparece o aviso de que o pedido não pode ser alterado |
 
 - As regras de exibição ficam em `lib/sale-status.ts`, espelhando a máquina de estados do backend (`services/sale-status.ts`), que continua sendo a autoridade. O avanço usa `PATCH /vendas/:id/status`.
+- **Aviso de status final (`FinalStatusNotice`, VER-119):** em pedido `FINALIZADA` ou `CANCELADA`, o detalhe do pedido (seção "Ações"), o card da lista do vendedor e o card de Minhas Compras mostram um aviso (`role="status"`) de que o pedido não pode mais ser alterado. Os textos, com versão para Vendedor e Cliente, vêm de `getFinalStatusNotice` em `lib/sale-status.ts`.
 - **Proposta de ajuste (`OrderAdjustmentDialog`):** o vendedor informa a nova quantidade ou peso de cada item (até 3 casas) e o motivo (até 500 caracteres). O modal mostra a prévia do novo total (`lib/sale-adjustment.ts`), envia só os itens alterados para `POST /vendedor/pedidos/:id/propor-ajuste` e não muda o preço unitário. Nada muda no pedido até o cliente aceitar.
 - **Resposta do cliente (`AdjustmentApprovalBanner`):** em Minhas Compras, a compra em `AGUARDANDO_APROVACAO_CLIENTE` mostra o motivo, os valores antigos e novos e os botões "Aceitar Ajuste" e "Cancelar Pedido" (`POST /vendas/:id/responder-ajuste`). Recusar cancela o pedido inteiro e pede confirmação. Uma trava síncrona impede que o duplo clique envie duas respostas, e um 409 da API (proposta já respondida) aparece como mensagem.
 - Os erros da API são lidos por `lib/api-error.ts` (`getApiErrorStatus` e `getApiErrorMessage`), que usam a mensagem do `ErrorResponse` do backend. Como não há biblioteca de toast, a confirmação das ações aparece na própria tela (`role="status"` ou `role="alert"`).
