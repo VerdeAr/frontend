@@ -12,7 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/components/common";
-import { SaleStatusBadge } from "@/components/orders";
+import { FinalStatusNotice, SaleStatusBadge } from "@/components/orders";
 import { ReviewOrderModal } from "@/components/reviews";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatBRL, formatDate } from "@/lib/formatters";
@@ -198,6 +198,8 @@ export function CustomerPurchaseHistory() {
 									<span>{adjustmentMessages[purchase.id]}</span>
 								</p>
 							)}
+
+							<FinalStatusNotice status={purchase.status} audience="customer" />
 
 							{/* Delivery & Payment Badges */}
 							<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

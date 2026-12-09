@@ -97,14 +97,28 @@ describe("OrderQuickActions", () => {
 		expect(onChangeStatus).toHaveBeenCalledWith("CANCELADA");
 	});
 
-	it("desabilita as ações durante uma atualização e some em status finais", () => {
-		const { unmount } = renderizar({ pendingTarget: "EM_PREPARACAO" });
+	it("desabilita as ações durante uma atualização", () => {
+		renderizar({ pendingTarget: "EM_PREPARACAO" });
 		for (const botao of screen.getAllByRole("button")) {
 			expect(botao).toBeDisabled();
 		}
-		unmount();
+	});
 
-		const { container } = renderizar({ status: "FINALIZADA" });
-		expect(container).toBeEmptyDOMElement();
+	it("troca os botões por um aviso em pedido concluído", () => {
+		renderizar({ status: "FINALIZADA" });
+
+		expect(screen.queryByRole("button")).not.toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Pedidos concluídos não podem ser cancelados nem ter o status alterado.",
+		);
+	});
+
+	it("troca os botões por um aviso em pedido cancelado", () => {
+		renderizar({ status: "CANCELADA" });
+
+		expect(screen.queryByRole("button")).not.toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Pedidos cancelados não podem ser reabertos nem concluídos.",
+		);
 	});
 });
