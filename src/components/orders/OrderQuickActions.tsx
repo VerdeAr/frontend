@@ -17,6 +17,7 @@ import {
 	isFinalSaleStatus,
 } from "@/lib/sale-status";
 import type { DeliveryType, SaleStatus, SellerTargetStatus } from "@/types";
+import { FinalStatusNotice } from "./FinalStatusNotice";
 
 export interface OrderQuickActionsProps {
 	status: SaleStatus;
@@ -68,8 +69,22 @@ export function OrderQuickActions({
 }: OrderQuickActionsProps) {
 	const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
+	// Em status final não há ações; o aviso explica ao vendedor por quê (VER-119)
 	if (isFinalSaleStatus(status)) {
-		return null;
+		return (
+			<section
+				aria-labelledby="order-actions-title"
+				className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 sm:p-5 shadow-xs"
+			>
+				<h2
+					id="order-actions-title"
+					className="text-sm font-bold text-foreground"
+				>
+					Ações
+				</h2>
+				<FinalStatusNotice status={status} />
+			</section>
+		);
 	}
 
 	const isWaitingCustomer =

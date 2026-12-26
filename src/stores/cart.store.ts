@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { cartService } from "@/services/cart.service";
-import type { CartResponse, DeliveryType } from "@/types";
+import type { CartItemWithProduct, CartResponse, DeliveryType } from "@/types";
+
+const EMPTY_CART_ITEMS: CartItemWithProduct[] = [];
 
 interface CartState {
 	cart: CartResponse | null;
@@ -156,7 +158,8 @@ export const useCartStore = create<CartState>((set) => ({
 
 // ==================== Seletores Atômicos Desacoplados ====================
 
-export const selectCartItems = (state: CartState) => state.cart?.items ?? [];
+export const selectCartItems = (state: CartState) =>
+	state.cart?.items ?? EMPTY_CART_ITEMS;
 
 export const selectCartItemCount = (state: CartState) =>
 	state.cart?.total_items ?? 0;

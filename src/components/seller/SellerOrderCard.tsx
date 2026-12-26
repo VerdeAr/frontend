@@ -14,7 +14,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router";
 import { ConfirmDialog } from "@/components/common";
-import { SaleStatusBadge } from "@/components/orders";
+import { FinalStatusNotice, SaleStatusBadge } from "@/components/orders";
 import { buttonVariants } from "@/components/ui/button";
 import { formatBRL, formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -86,6 +86,8 @@ export function SellerOrderCard({
 					</span>
 				</p>
 			)}
+
+			<FinalStatusNotice status={order.status} />
 
 			{/* Customer & Delivery Information */}
 			<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-muted/30 p-3.5 rounded-xl border border-border/40">

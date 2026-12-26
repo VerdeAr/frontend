@@ -4,6 +4,7 @@ import {
 	buildOrderTimeline,
 	canProposeAdjustment,
 	canSellerTransition,
+	getFinalStatusNotice,
 	getSaleStatusLabel,
 	getSaleStatusTone,
 	getSellerAdvanceStatus,
@@ -45,6 +46,42 @@ describe("isFinalSaleStatus", () => {
 		expect(isFinalSaleStatus("FINALIZADA")).toBe(true);
 		expect(isFinalSaleStatus("CANCELADA")).toBe(true);
 		expect(isFinalSaleStatus("AGUARDANDO_APROVACAO_CLIENTE")).toBe(false);
+	});
+});
+
+describe("getFinalStatusNotice", () => {
+	it("explica ao vendedor por que o pedido final não pode ser alterado", () => {
+		expect(getFinalStatusNotice("FINALIZADA")).toEqual({
+			title: "Pedido concluído.",
+			message:
+				"Pedidos concluídos não podem ser cancelados nem ter o status alterado.",
+		});
+		expect(getFinalStatusNotice("CANCELADA", "seller")).toEqual({
+			title: "Pedido cancelado.",
+			message: "Pedidos cancelados não podem ser reabertos nem concluídos.",
+		});
+	});
+
+	it("usa um texto próprio para o cliente", () => {
+		expect(getFinalStatusNotice("FINALIZADA", "customer")?.message).toBe(
+			"Este pedido foi concluído e não pode mais ser alterado.",
+		);
+		expect(getFinalStatusNotice("CANCELADA", "customer")?.message).toBe(
+			"Este pedido foi cancelado e não pode mais ser alterado.",
+		);
+	});
+
+	it("não devolve aviso para status que ainda podem mudar", () => {
+		const statuses: SaleStatus[] = [
+			"ABERTA",
+			"EM_PREPARACAO",
+			"A_CAMINHO",
+			"AGUARDANDO_APROVACAO_CLIENTE",
+		];
+		for (const status of statuses) {
+			expect(getFinalStatusNotice(status)).toBeNull();
+			expect(getFinalStatusNotice(status, "customer")).toBeNull();
+		}
 	});
 });
 

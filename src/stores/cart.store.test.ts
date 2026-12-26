@@ -183,6 +183,7 @@ describe("cart.store: seletores", () => {
 		const estado = useCartStore.getState();
 
 		expect(selectCartItems(estado)).toEqual([]);
+		expect(selectCartItems(estado)).toBe(selectCartItems(estado));
 		expect(selectCartItemCount(estado)).toBe(0);
 		expect(selectCartSubtotal(estado)).toBe(0);
 		expect(selectCartShipping(estado)).toBe(0);
