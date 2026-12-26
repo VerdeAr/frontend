@@ -4,20 +4,26 @@
 
 Aplicação web (SPA) do **VerdeAr**, marketplace que conecta produtores familiares e orgânicos a consumidores conscientes. Este repositório substitui a camada de visualização do monolito legado [`VerdeAr/Verdear`](https://github.com/VerdeAr/Verdear), com interface responsiva e mobile-first. A API consumida é o repositório [`VerdeAr/backend`](https://github.com/VerdeAr/backend).
 
+> [!NOTE]
+> **Situação em 26/12/2026:** o desenvolvimento do segundo semestre de 2026 foi encerrado, e os ambientes publicados foram desligados. Todo o código está na `main`. O resumo do que foi entregue e os próximos passos para o próximo grupo estão em [docs/ANDAMENTO.md](docs/ANDAMENTO.md).
+
 ## Perfis e funcionalidades
 
 **Cliente**
 - Vitrine com banner rotativo, busca em tempo real, filtro por categoria e paginação.
-- Carrinho persistente com escolha entre **entrega** (com frete) e **retirada** no produtor.
+- Página do produto com galeria, avaliações, perfil do produtor e simulador de frete por CEP com mapa da rota.
+- Carrinho persistente com escolha entre **entrega** (frete calculado pela API) e **retirada** no produtor.
 - Checkout com forma de pagamento (Cartão, PIX, Dinheiro, Boleto) e tela de sucesso com instruções.
-- Histórico de compras, edição de perfil e troca de senha.
+- Histórico de compras com avaliação dos pedidos concluídos e resposta a propostas de ajuste.
+- Chat em tempo real com o produtor.
+- Edição de perfil com endereço por CEP (ViaCEP), troca e recuperação de senha por e-mail.
 
 **Vendedor (produtor rural)** — tudo o que o cliente faz, mais:
-- Catálogo próprio com cadastro e edição de produtos (foto, categoria, unidade de medida, estoque).
+- Catálogo próprio com cadastro e edição de produtos (foto enviada para a Cloudflare R2, categoria, unidade de medida, estoque).
 - Ativar ou desativar produtos sem excluí-los.
 - Controle de pedidos recebidos, com filtro por status (Recebido, Em preparação, A caminho, Aguardando cliente, Concluído e Cancelado).
 - Página de detalhe do pedido com linha do tempo, dados do cliente, avanço de etapas e proposta de ajuste de quantidade ou pesagem, que o cliente aceita ou recusa em Minhas Compras.
-- Configuração do frete fixo.
+- Configuração do frete: taxa fixa ou por distância (origem marcada no mapa, taxa base, preço por km e raio máximo).
 
 ### Telas
 
@@ -30,6 +36,8 @@ Aplicação web (SPA) do **VerdeAr**, marketplace que conecta produtores familia
 | Recuperação e Redefinição de Senha (`/esqueci-senha`, `/redefinir-senha`) | Público |
 | Carrinho, Finalizar Pedido e Pedido confirmado | Logado |
 | Minha Conta (dados, senha, histórico de compras) | Logado |
+| Chat: caixa de entrada (`/chat`) e conversa (`/chat/:id`) | Logado |
+| Página 404 (qualquer rota inexistente) | Público |
 | Abas de Catálogo de produtos, Controle de pedidos e Frete (dentro de Minha Conta) | Somente Vendedor |
 | Detalhe do pedido do vendedor (`/vendedor/pedidos/:id`) | Somente Vendedor |
 
@@ -62,12 +70,17 @@ A vitrine pode ser navegada sem login. Ao tentar adicionar um produto ao carrinh
 
 ## Ambientes
 
-| Ambiente | Branch | Aplicação | API | Documentação da API (Swagger) |
-|---|---|---|---|---|
-| **Homologação** | `main` | https://verdear-dev.pedmesa.com.br | https://api-verdear-dev.pedmesa.com.br | [/docs](https://api-verdear-dev.pedmesa.com.br/docs) |
-| **Produção** | `prod` | https://verdear.pedmesa.com.br | https://api-verdear.pedmesa.com.br | [/docs](https://api-verdear.pedmesa.com.br/docs) |
+O projeto usa dois ambientes, cada um ligado a uma branch:
 
-Cada ambiente tem a sua imagem Docker, porque a URL da API fica gravada no build. O GitHub também lista os ambientes em **Deployments**, na lateral da página do repositório, com o endereço e a data do último deploy. Como o pipeline publica e implanta cada ambiente, veja [docs/CICD.md](docs/CICD.md).
+| Ambiente | Branch | O que é publicado |
+|---|---|---|
+| **Homologação** | `main` | A SPA, apontando para a API de homologação |
+| **Produção** | `prod` | O mesmo, depois de validado na homologação, apontando para a API de produção |
+
+> [!IMPORTANT]
+> **Ambientes desligados.** Os ambientes do segundo semestre de 2026 (`verdear-dev.pedmesa.com.br` e `verdear.pedmesa.com.br`) foram desligados no encerramento. Para publicar de novo, o grupo precisa publicar o backend e configurar os GitHub Environments deste repositório, conforme [docs/CICD.md](docs/CICD.md).
+
+Cada ambiente tem a sua imagem Docker, porque a URL da API fica gravada no build. Com os ambientes configurados, o GitHub lista cada um em **Deployments**, na lateral da página do repositório.
 
 ## Como executar
 
@@ -204,7 +217,7 @@ Os workflows ficam em `.github/workflows/`:
 |---|---|
 | `ci.yml` | Em todo Pull Request para `main` ou `prod`: **Qualidade** (`npm run check` e `npm run build`), **Testes unitários** (`npm test`) e **E2E** (Playwright com a API e o PostgreSQL no próprio runner) |
 | `deploy.yml` | Push na `main` (homologação) ou na `prod` (produção): roda o CI, publica a imagem no GHCR com a `API_BASE_URL` do ambiente, implanta (`webhook` ou `ssh`) e verifica a aplicação |
-| `monitoring.yml` | A cada 15 minutos, confere se a aplicação de cada ambiente responde |
+| `monitoring.yml` | Confere se a aplicação de cada ambiente responde. Hoje roda só manualmente; o agendamento a cada 15 minutos foi desativado junto com os ambientes e pode ser reativado no próprio arquivo |
 
 O Dependabot abre PRs de atualização de npm, GitHub Actions e Docker. A configuração dos Environments, as variáveis (`API_BASE_URL`, `APP_BASE_URL`, `DEPLOY_METHOD`...), o rollback e os problemas comuns estão em [docs/CICD.md](docs/CICD.md).
 
@@ -217,18 +230,23 @@ src/
 │   ├── auth/       # Login, registro, ProtectedRoute e RoleRoute
 │   ├── cart/       # Itens, resumo, seletor de entrega
 │   ├── catalog/    # Vitrine, carrossel, filtros e busca
+│   ├── chat/       # Conversas, bolhas, digitação e status da conexão
 │   ├── checkout/   # Resumo, endereço, pagamento
+│   ├── common/     # Reutilizáveis: paginação, quantidade, estado vazio e mapa da rota
 │   ├── layout/     # Header, Footer, RootLayout
 │   ├── orders/     # Status, timeline, ações e ajuste do pedido
+│   ├── pdp/        # Página do produto: galeria, informações, produtor e simulador de frete
 │   ├── producer/   # Perfil público do produtor (hero, história, vitrine, avaliações e contato)
+│   ├── reviews/    # Estrelas e modal de avaliação do pedido
 │   ├── seller/     # Catálogo e pedidos do produtor
 │   └── ui/         # Primitivos (Button, Dialog, Input, Badge...)
+├── hooks/          # Hooks compartilhados (ex.: useVisualViewport)
 ├── lib/            # Instância Axios, formatadores, máscaras, utils
 ├── pages/          # Páginas que apenas orquestram componentes
 ├── router/         # Rotas e loaders de dados
 ├── schemas/        # Schemas Zod (adjustment, auth, chat, person, product, review)
 ├── services/       # Chamadas tipadas à API REST
-├── stores/         # Zustand (auth.store, cart.store)
+├── stores/         # Zustand (auth.store, cart.store, chat.store)
 ├── test/           # Setup do Vitest e dados de exemplo dos testes
 └── types/          # Modelos e contratos TypeScript
 
@@ -240,7 +258,7 @@ e2e/                # Testes de ponta a ponta (Playwright) e seus helpers
 - **Mobile-first:** layouts pensados para 375–430px e ampliados com `md:` e `lg:`; áreas de toque com no mínimo 44px.
 - **Páginas orquestradoras:** `src/pages/` compõe componentes isolados; formulários complexos ficam em componentes próprios.
 - **Type safety:** `any` é proibido; rode `npm run check` e `npm test` antes de abrir o PR.
-- **Controle de acesso:** Home, Login e Cadastro são públicos; Minha Conta, Carrinho, Checkout e Pedido confirmado ficam sob `ProtectedRoute`. As abas de vendedor em Minha Conta só aparecem para `role === "VENDEDOR"`, a página `/vendedor/pedidos/:id` fica sob `RoleRoute`, e o backend valida o papel em cada rota de vendedor.
+- **Controle de acesso:** Home, detalhe do produto, perfil do produtor, Login, Cadastro e recuperação de senha são públicos; Minha Conta, Carrinho, Checkout, Pedido confirmado e Chat ficam sob `ProtectedRoute`. As abas de vendedor em Minha Conta só aparecem para `role === "VENDEDOR"`, a página `/vendedor/pedidos/:id` fica sob `RoleRoute`, e o backend valida o papel em cada rota de vendedor.
 
 ## Fluxo de contribuição
 
@@ -250,7 +268,8 @@ e2e/                # Testes de ponta a ponta (Playwright) e seus helpers
   feat(carrinho): [VER-105] descricao concisa da alteracao
   ```
   Redigidos em português, no imperativo, com no máximo 100 caracteres. Prefixos: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`.
-- **Pull Request:** revisado por pares (responsáveis no `CODEOWNERS`) e com o CI verde (`npm run check`, `npm test` e o E2E). Rode `npm run check` e `npm test` localmente antes de abrir o PR; mudanças no fluxo de compra também devem passar no `npm run test:e2e`.
+- **Pull Request:** revisado por pares e com o CI verde (`npm run check`, `npm test` e o E2E). Rode `npm run check` e `npm test` localmente antes de abrir o PR; mudanças no fluxo de compra também devem passar no `npm run test:e2e`. O `CODEOWNERS` está vazio desde o encerramento de 2026: cadastre nele os revisores do novo grupo.
+- **Agentes de IA (opcional):** o fluxo com agentes usado no projeto (protocolo, plano por tarefa e conectores MCP com Jira, GitHub e Notion) está em [.agents/README.md](.agents/README.md).
 - **Segurança:** nunca comite tokens, senhas ou URLs fixas; use o `.env`.
 - **Definition of Done:** critérios de aceite do Jira atendidos, commits no padrão, sem credenciais expostas, testes validados pelo QA com evidências, subtarefas concluídas e PR aprovado.
 
@@ -258,6 +277,7 @@ e2e/                # Testes de ponta a ponta (Playwright) e seus helpers
 
 - [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — arquitetura, rotas, estado, fluxos e limitações conhecidas
 - [docs/REQUISITOS.md](docs/REQUISITOS.md) — requisitos funcionais e não funcionais, com o estado de cada um
-- [docs/ANDAMENTO.md](docs/ANDAMENTO.md) — o que já foi entregue, o que está em andamento e o que está planejado
+- [docs/ANDAMENTO.md](docs/ANDAMENTO.md) — resumo do que foi entregue e próximos passos sugeridos
+- [.agents/README.md](.agents/README.md) — desenvolvimento com agentes de IA (opcional)
 - [docs/GITFLOW.md](docs/GITFLOW.md) — fluxo de versionamento
 - [docs/CICD.md](docs/CICD.md) — pipelines de CI, deploy e monitoramento, e como configurar o GitHub

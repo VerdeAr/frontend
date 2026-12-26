@@ -19,14 +19,12 @@ Telas e fluxos já disponíveis:
 | Checkout | Resumo, endereço de entrega, forma de pagamento e tela de pedido confirmado com instruções. |
 | Minhas Compras | Histórico de compras do usuário logado e avaliação de pedidos finalizados via modal interativo. |
 | Avaliações | Avaliação de compras concluídas com estrelas (`StarRatingInput`), feedback semântico e exibição de reputação nos cards da vitrine e do produtor. |
-| Painel do vendedor | Dentro de Minha Conta: Pedidos Recebidos, Meus Produtos (cadastro, edição e ativar/desativar) e Frete e Entrega. |
+| Painel do vendedor | Dentro de Minha Conta: Pedidos Recebidos, Meus Produtos (cadastro, edição, ativar/desativar e upload de foto para a R2) e Frete e Entrega (taxa fixa ou por km, com a origem marcada no mapa). Detalhe do pedido em `/vendedor/pedidos/:id`, com linha do tempo, avanço de etapas e proposta de ajuste. |
+| Perfil público do produtor | Página pública `/vendedores/:id` com história da fazenda, reputação, avaliações e produtos ativos. |
+| Chat | Caixa de entrada (`/chat`) e conversa (`/chat/:id`) em tempo real com Socket.io, com indicador de digitação, confirmação de leitura, contador de não lidas no Header e recuperação de mensagens após queda de conexão. |
+| Erros e 404 | `RootErrorBoundary` para falhas de rota e de carregamento, e `NotFoundPage` para rotas inexistentes. |
 
-Ainda **não implementado** no frontend, embora a API já exista ou esteja modelada:
-
-- **Chat** entre cliente e vendedor (VER-58, em desenvolvimento): o ícone do Header e o link do Footer apontam para `/chat`, que ainda não tem rota.
-- **Busca mobile:** o botão de busca no Header (telas pequenas) aponta para `/produtos/busca`, que também não tem rota.
-
-Essas rotas inexistentes caem em uma página de erro padrão do React Router até serem criadas ou removidas.
+Única rota órfã conhecida: o botão de busca do Header em telas pequenas aponta para `/produtos/busca`, que não existe e cai na página 404 (ver a seção 10).
 
 ---
 
@@ -71,10 +69,12 @@ O frontend é 100% estático. Em produção, o Nginx serve o `dist/` e todas as 
 
 | Ambiente | Branch | Aplicação | API consumida |
 |---|---|---|---|
-| Homologação | `main` | https://verdear-dev.pedmesa.com.br | https://api-verdear-dev.pedmesa.com.br |
-| Produção | `prod` | https://verdear.pedmesa.com.br | https://api-verdear.pedmesa.com.br |
+| Homologação | `main` | `APP_BASE_URL` do Environment `homologacao` | `API_BASE_URL` do Environment `homologacao` |
+| Produção | `prod` | `APP_BASE_URL` do Environment `producao` | `API_BASE_URL` do Environment `producao` |
 
-O merge na `main` publica e implanta a homologação; o merge na `prod` faz o mesmo na produção. Os dois só ocorrem com o CI verde. Um workflow agendado confere a cada 15 minutos se a aplicação de cada ambiente responde. Os detalhes estão em [CICD.md](CICD.md).
+O merge na `main` publica e implanta a homologação; o merge na `prod` faz o mesmo na produção. Os dois só ocorrem com o CI verde. O workflow de monitoramento confere se a aplicação de cada ambiente responde. Os detalhes estão em [CICD.md](CICD.md).
+
+> Os ambientes do segundo semestre de 2026 (`verdear-dev.pedmesa.com.br` e `verdear.pedmesa.com.br`) foram desligados no encerramento, e o agendamento do monitoramento está desativado até haver ambientes novos.
 
 ---
 
@@ -181,8 +181,12 @@ O `homeLoader` lê esses parâmetros e busca categorias e produtos em paralelo. 
 - Expõe ações (`addItem`, `updateQuantity`, `removeItem`, `clearCart`, `setDeliveryType`, `setPaymentMethod`) e seletores atômicos (`selectCartItems`, `selectCartTotal`, `selectDeliveryType` etc.) para evitar re-renderizações desnecessárias.
 - Subtotal, frete e total vêm calculados pela API; o frontend só exibe.
 
+### `chat.store` (Zustand)
+- Guarda as conversas, as mensagens carregadas, o contador de não lidas e o estado da conexão do Socket.io (`services/socket.service.ts`).
+- Na reconexão, entra de novo nas salas e busca as mensagens mais recentes das conversas já carregadas, porque o servidor não reenvia eventos perdidos durante a queda.
+
 ### Camada de serviços
-`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `frete` (`frete.service.ts` para cálculo de rotas e coordenadas GeoJSON via backend), `neighborhood`, `sale`, `seller-products` e `upload`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas ou uploads binários para terceiros (como a consulta ao ViaCEP em `cep.service.ts` e o upload binário direto para a Cloudflare R2 em `upload.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação (evitando que cabeçalhos ou cookies desnecessários invalidem a assinatura SigV4 de Presigned URLs do S3/R2).
+`src/services/` concentra as chamadas HTTP, uma função por endpoint ou integração externa: `auth`, `cart`, `catalog`, `cep`, `chat` e `socket` (Socket.io), `frete` (`frete.service.ts` para cálculo de rotas e coordenadas GeoJSON via backend), `neighborhood`, `producer`, `review`, `sale`, `seller-products` e `upload`. Páginas e componentes não chamam o Axios diretamente. Para integrações externas ou uploads binários para terceiros (como a consulta ao ViaCEP em `cep.service.ts` e o upload binário direto para a Cloudflare R2 em `upload.service.ts`), é utilizado cliente Axios desacoplado, sem os interceptores de autenticação interna nem envio de cookies de sessão da aplicação (evitando que cabeçalhos ou cookies desnecessários invalidem a assinatura SigV4 de Presigned URLs do S3/R2).
 
 ### Cliente HTTP (`lib/api.ts`)
 - `baseURL` vem de `VITE_API_BASEURL`; se vazia, usa `http://localhost:3000`. Timeout de 15 s.
@@ -265,10 +269,10 @@ Cada card de pedido leva à página `/vendedor/pedidos/:id` (`GET /vendedor/pedi
 
 - **O E2E depende da `main` do backend.** O job E2E do CI baixa o repositório do backend e sobe a API real; uma mudança incompatível lá pode quebrar o E2E do frontend. A versão pode ser fixada com a variável `E2E_BACKEND_REF` (ver [CICD.md](CICD.md)).
 - **O `POST /vendas/checkout` devolve a entidade crua da venda** (pagamento como objeto, itens sem `product_name`), diferente do `GET /vendas/:id`. Por isso a tela de pedido confirmado busca o pedido pelo ID em vez de usar a resposta do checkout. Corrigir na origem é tarefa do backend.
-- **Rotas órfãs:** `/produtos/busca` é linkada na busca mobile do Header, mas não existe e hoje cai na página 404; ainda não há tarefa associada.
+- **Rota órfã:** `/produtos/busca` é linkada na busca mobile do Header, mas não existe e cai na página 404 (sugerido como próximo passo no `ANDAMENTO.md`).
 - **Cálculo de frete e rotas:** o frontend não realiza cálculos matemáticos de distância/frete nem armazena credenciais do OpenRouteService (ORS) ou coordenadas de produtores. Todos os valores de frete (`shipping`, `shipping_details` com `shipping_cost`, `distance_km`, `duration_min`, `within_radius`, `origin` e `route`), totais e polilinhas GeoJSON vêm exclusivamente da API (`GET /carrinho` e `POST /frete/calcular-rota`). Carrinho e checkout não chamam o endpoint de calcular rota desnecessariamente; consomem os dados já calculados e presentes em `shipping_details`. O mapa Leaflet é carregado sob demanda via `React.lazy` (`DeliveryRouteMap`) e só é renderizado quando há rota traçada (frete fixo não exibe o mapa). Em modalidade Entrega, o carrinho e o checkout bloqueiam a finalização quando `shipping_status !== "OK"`.
 - **Sem refresh token** (ver seção 6).
-- **Mapa da rota de entrega:** disponível no carrinho, checkout e simulador da PDP via `DeliveryRouteMap` quando a rota estiver presente nos detalhes de frete; o detalhe do pedido do vendedor integrará o componente na etapa de fechamento da VER-92.
+- **Mapa da rota de entrega:** disponível no carrinho, checkout e simulador da PDP via `DeliveryRouteMap` quando a rota estiver presente nos detalhes de frete; o detalhe do pedido do vendedor ainda mostra só o endereço, sem o mapa (RF-54, sugerido como próximo passo no `ANDAMENTO.md`).
 - **Hooks customizados:** a pasta `src/hooks/` abriga hooks compartilhados de infraestrutura visual e reatividade (como `useVisualViewport` para teclado virtual e redimensionamento no mobile).
 
 ---
@@ -300,4 +304,4 @@ O `nginx.conf` faz fallback de SPA, cache de um ano para assets estáticos, `no-
 
 ## 12. Fluxo de trabalho
 
-Branches seguem o GitLab Flow, descrito em [GITFLOW.md](GITFLOW.md), e cada branch usa o ID da própria tarefa (`<tipo>/VER-<ID>-<descricao-curta-em-portugues>`). Commits seguem Conventional Commits, em português, com o mesmo ID e até 100 caracteres (`feat(carrinho): [VER-105] cria seletor de quantidade`). O protocolo completo de trabalho com IA está em `.agents/AGENTS.md`. O Pull Request precisa de revisão por pares (os responsáveis estão no arquivo `CODEOWNERS`) e do CI verde (Qualidade, Testes unitários e E2E, descritos em [CICD.md](CICD.md)). O andamento das tarefas está em [ANDAMENTO.md](ANDAMENTO.md).
+Branches seguem o GitLab Flow, descrito em [GITFLOW.md](GITFLOW.md), e cada branch usa o ID da própria tarefa (`<tipo>/VER-<ID>-<descricao-curta-em-portugues>`). Commits seguem Conventional Commits, em português, com o mesmo ID e até 100 caracteres (`feat(carrinho): [VER-105] cria seletor de quantidade`). O fluxo opcional de trabalho com agentes de IA está em `.agents/README.md` (configuração) e `.agents/AGENTS.md` (protocolo). O Pull Request precisa de revisão por pares (os responsáveis ficam no arquivo `CODEOWNERS`, vazio desde o encerramento de 2026 até o novo grupo cadastrar os seus) e do CI verde (Qualidade, Testes unitários e E2E, descritos em [CICD.md](CICD.md)). O andamento das tarefas está em [ANDAMENTO.md](ANDAMENTO.md).
