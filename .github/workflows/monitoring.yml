@@ -1,11 +1,15 @@
 name: Monitoramento
 
-# Verifica a cada 15 minutos se a aplicação publicada responde. Roda para homologação e
-# produção; cada ambiente usa a sua variável APP_BASE_URL. Falha quando a página não responde,
-# o que notifica os responsáveis. Detalhes em docs/CICD.md.
+# Verifica se a aplicação publicada responde. Roda para homologação e produção; cada
+# ambiente usa a sua variável APP_BASE_URL. Falha quando a página não responde, o que
+# notifica os responsáveis. Detalhes em docs/CICD.md.
+#
+# Execução agendada desativada no encerramento do semestre (12/2026): os ambientes foram
+# desligados. Hoje roda só manualmente (Actions → Monitoramento → Run workflow). Quando
+# houver ambientes publicados de novo, reative o agendamento descomentando as linhas abaixo.
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  # schedule:
+  #   - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:

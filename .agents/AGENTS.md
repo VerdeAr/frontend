@@ -2,6 +2,9 @@
 
 Regras inegociáveis, padrões e protocolo de trabalho obrigatório para qualquer agente de IA que atue neste repositório. A arquitetura, os requisitos e o andamento do projeto ficam em `docs/` (`ARQUITETURA.md`, `REQUISITOS.md` e `ANDAMENTO.md`) e devem ser lidos antes de propor mudanças.
 
+> [!NOTE]
+> **Para a equipe:** usar agentes de IA no desenvolvimento é **opcional**. Este guia registra o fluxo que o grupo do segundo semestre de 2026 usou e deixou pronto para quem quiser continuar da mesma forma. Como configurar as ferramentas e os conectores MCP (Jira, GitHub e Notion) está em [`.agents/README.md`](README.md). A chave `VER` dos exemplos é a do projeto atual no Jira; se o grupo criar outro projeto, troque a chave neste guia, no `PLAN.md.example` e nos documentos de `docs/`.
+
 > [!IMPORTANT]
 > **A IA nunca assume autonomia cega e nunca executa escrita no Git.** Toda modificação de código segue o fluxo subfaseado, com pausa e validação humana explícita antes de avançar para a etapa seguinte.
 
@@ -22,8 +25,8 @@ O agente atua em regime de **pair programming supervisionado**. Seu papel é ace
 
 Ao receber uma demanda ou chave de tarefa (ex.: `VER-44`):
 
-1. **Consulta via MCP (Jira):** consulte a issue para extrair título, descrição, critérios de aceite, tipo (Tarefa, História ou Subtarefa) e status.
-2. **Contexto complementar:** se a tarefa citar regras de negócio, consulte `docs/` (`REQUISITOS.md`, `ARQUITETURA.md`) e o Notion (*Regras de Negócio & Glossário* e *Requisitos do VerdeAr*).
+1. **Consulta via MCP (Jira):** consulte a issue para extrair título, descrição, critérios de aceite, tipo (Tarefa, História ou Subtarefa) e status. Sem o conector configurado, peça ao desenvolvedor que cole esses dados no chat.
+2. **Contexto complementar:** se a tarefa citar regras de negócio, consulte `docs/` (`REQUISITOS.md`, `ARQUITETURA.md`) e, se o conector estiver configurado, o Notion (*Regras de Negócio & Glossário* e *Requisitos do VerdeAr*).
 3. **Planejamento no `PLAN.md`:** estruture as atividades em subfases e subtarefas atômicas no `.agents/PLAN.md` deste repositório, antes de alterar qualquer código. O arquivo é local e ignorado pelo Git: crie-o copiando o modelo `.agents/PLAN.md.example` e preencha-o para cada nova tarefa.
 4. **Alinhamento inicial:** apresente ao desenvolvedor um resumo objetivo do entendimento da demanda e a lista exata dos arquivos que serão criados ou editados, antes de iniciar a primeira subtarefa.
 
@@ -161,7 +164,8 @@ Este repositório é **somente a SPA**; a API fica em `VerdeAr/backend`. Não im
 4. **Rotas e links:** registre telas em `src/router/routes.tsx`, decidindo se ficam sob `ProtectedRoute`, e só crie `Link` para rotas que existam lá.
 5. **Tipos:** além de proibir `any`, o `tsconfig` ativa `erasableSyntaxOnly`; não use `enum` nem `namespace` e prefira uniões de strings.
 6. **Pontos de atenção do domínio:**
-   - A vitrine (`/`) e o detalhe do produto (`/produtos/:id`) são **públicos**; carrinho, checkout, pedido confirmado e Minha Conta exigem login.
+   - São **públicos**: a vitrine (`/`), o detalhe do produto (`/produtos/:id`), o perfil do produtor (`/vendedores/:id`), login, cadastro e recuperação de senha (`/esqueci-senha` e `/redefinir-senha`). Minha Conta, carrinho, checkout, pedido confirmado e chat exigem login (`ProtectedRoute`), e o detalhe do pedido do vendedor (`/vendedor/pedidos/:id`) exige o papel `VENDEDOR` (`RoleRoute`).
    - As funções de vendedor ficam em abas de Minha Conta (`?aba=`) e aparecem só para `role === "VENDEDOR"`; a autoridade final é o backend.
    - A sessão é um JWT em **cookie HTTP-Only** (VER-74): nunca leia, grave ou persista o token no frontend (`localStorage`, `sessionStorage`, `document.cookie`); o Axios usa `withCredentials: true`.
-   - Ainda sem tela: avaliação de pedidos (VER-78) e chat (VER-58); não assuma que existem.
+   - O **frete** é calculado pela API (taxa fixa ou por km com o OpenRouteService): o frontend mostra o `shipping_details` do carrinho e usa `POST /frete/calcular-rota` para simular na PDP. Nunca chame o OpenRouteService direto do navegador, porque isso expõe a chave.
+   - O **chat** usa Socket.io (`services/socket.service.ts` e `stores/chat.store.ts`) com os endpoints REST de `/chats`; a **avaliação pós-venda** fica no `ReviewOrderModal`, em Minhas Compras.

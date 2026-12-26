@@ -4,28 +4,40 @@ Como o código do frontend (`VerdeAr/frontend`) é validado, publicado e monitor
 
 O frontend consome a API do VerdeAr, então dois pontos o ligam a ela: o **E2E** sobe a API de verdade para testar o fluxo de compra ([seção 2.2](#22-como-o-job-e2e-funciona)) e a **URL da API é gravada no build** da imagem ([seção 2.3](#23-a-imagem-é-feita-por-ambiente)).
 
+> [!IMPORTANT]
+> **Situação desde o encerramento de 12/2026**
+>
+> - Os ambientes de homologação e produção (`verdear-dev.pedmesa.com.br` e `verdear.pedmesa.com.br`, com as APIs `api-verdear-dev` e `api-verdear`) e a instância do Coolify foram desligados. Os valores de exemplo deste documento descrevem como a configuração era.
+> - O agendamento do `monitoring.yml` está desativado (comentado no arquivo); o workflow roda só manualmente.
+> - O `ci.yml` continua funcionando nos Pull Requests: o E2E sobe a API a partir do repositório do backend, sem depender de nenhum ambiente.
+> - Sem `API_BASE_URL` nos GitHub Environments, o `deploy.yml` falha de propósito no passo *Conferir a URL da API do ambiente*, para não publicar uma imagem quebrada. Enquanto não houver ambientes, desative o workflow em *Actions → Deploy → Disable workflow*.
+>
+> **Para voltar a publicar:** publique o backend primeiro, configure os GitHub Environments (seção 3) com `API_BASE_URL`, `APP_BASE_URL` e o método de deploy, reative o `deploy.yml` e descomente o agendamento do `monitoring.yml`.
+
 ## 1. Visão geral
 
 ### Ambientes
 
 | Ambiente | Branch | Aplicação | API consumida | GitHub Environment |
 |---|---|---|---|---|
-| Homologação | `main` | https://verdear-dev.pedmesa.com.br | https://api-verdear-dev.pedmesa.com.br | `homologacao` |
-| Produção | `prod` | https://verdear.pedmesa.com.br | https://api-verdear.pedmesa.com.br | `producao` |
+| Homologação | `main` | Definida em `APP_BASE_URL` | Definida em `API_BASE_URL` | `homologacao` |
+| Produção | `prod` | Definida em `APP_BASE_URL` | Definida em `API_BASE_URL` | `producao` |
+
+Até o encerramento de 12/2026, a homologação ficava em `https://verdear-dev.pedmesa.com.br` e a produção em `https://verdear.pedmesa.com.br`; os dois endereços estão desligados.
 
 ### Fluxo
 
 ```
 Pull Request ──▶ ci.yml ──▶ merge na main ──▶ deploy.yml ──▶ homologação
                                 prod ───────────────────────▶ produção
-                                                    monitoring.yml (a cada 15 min)
+                                                    monitoring.yml (manual; agendável a cada 15 min)
 ```
 
 | Workflow | Quando roda | O que faz |
 |---|---|---|
 | [`ci.yml`](../.github/workflows/ci.yml) | Em todo Pull Request para `main` ou `prod`, manualmente e quando chamado pelo deploy | **Qualidade** (`npm run check` e `npm run build`), **Testes unitários** (`npm test`) e **E2E** (Playwright contra a API real) |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | Push na `main` (homologação) ou na `prod` (produção) e manualmente | Roda o CI, publica a imagem no GHCR, implanta no ambiente e confere a aplicação |
-| [`monitoring.yml`](../.github/workflows/monitoring.yml) | A cada 15 minutos e manualmente | Consulta a aplicação de homologação e de produção com `curl --fail` |
+| [`monitoring.yml`](../.github/workflows/monitoring.yml) | Manualmente (o agendamento a cada 15 minutos está desativado desde o encerramento) | Consulta a aplicação de homologação e de produção com `curl --fail` |
 | [`dependabot.yml`](../.github/dependabot.yml) | Semanal (npm e Docker) e mensal (GitHub Actions) | Abre Pull Requests de atualização de dependências |
 
 O `ci.yml` não roda em `push`: quem o executa depois do merge é o `deploy.yml`. Assim a publicação só acontece com o CI verde e não há execução duplicada.
@@ -93,7 +105,7 @@ Cadastre em **cada** environment:
 | `DEPLOY_SSH_PATH` | Variable | Método `ssh` | Pasta do `docker-compose.yml` no servidor |
 | `DEPLOY_SSH_COMMAND` | Variable | Opcional | Comando executado no servidor (padrão `docker compose pull && docker compose up -d`) |
 
-Valores de `API_BASE_URL` e `APP_BASE_URL` em uso:
+Valores de `API_BASE_URL` e `APP_BASE_URL` usados até o encerramento de 12/2026 (ambientes já desligados; o próximo grupo cadastra os próprios):
 
 | Environment | `API_BASE_URL` | `APP_BASE_URL` |
 |---|---|---|
@@ -193,9 +205,9 @@ Cada publicação gera a tag `sha-<commit curto>-<ambiente>`. Para voltar a uma 
 
 ## 7. Monitoramento
 
-O `monitoring.yml` roda a cada 15 minutos e faz `curl --fail` em `${APP_BASE_URL}/` de cada ambiente, com até 3 tentativas. Se um ambiente não responde ou devolve erro HTTP, a execução falha e o GitHub notifica os responsáveis pelo repositório. Para rodar na hora: *Actions → Monitoramento → Run workflow*.
+O `monitoring.yml` faz `curl --fail` em `${APP_BASE_URL}/` de cada ambiente, com até 3 tentativas. Se um ambiente não responde ou devolve erro HTTP, a execução falha e o GitHub notifica os responsáveis pelo repositório. Para rodar na hora: *Actions → Monitoramento → Run workflow*.
 
-- Workflows agendados só rodam na branch padrão (`main`). O monitoramento começa a valer depois do merge.
+- Workflows agendados só rodam na branch padrão (`main`). Desde o encerramento de 12/2026 o agendamento (`schedule`, a cada 15 minutos) está comentado no arquivo, porque os ambientes foram desligados; quando houver ambientes no ar, descomente as duas linhas.
 - A verificação confere que o Nginx entrega a página, **não** que a API está de pé. A API é monitorada pelo pipeline do repositório dela, que consulta `/ready`.
 - Um ambiente sem `APP_BASE_URL` é ignorado com um aviso, para não gerar falha falsa.
 
